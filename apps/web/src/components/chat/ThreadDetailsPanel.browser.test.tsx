@@ -344,7 +344,7 @@ it("updates the draft base branch instead of checking out a previous worktree wh
   });
 });
 
-it("keeps quota links and the current context reading in the bar as usage changes", async () => {
+it("keeps context in the bar without duplicating sidebar weekly usage", async () => {
   using _fixture = setup({ workspaceRoot: "/work/plain", folder: "/work/plain" });
   const previous = getClientSettings();
   using cleanup = new DisposableStack();
@@ -390,18 +390,10 @@ it("keeps quota links and the current context reading in the bar as usage change
     />
   );
   await using screen = await render(bar(20));
-  const group = page
-    .getByRole("region", { name: "Usage limits" })
-    .getByRole("button", { name: /Codex/i });
-  await expect.element(group.getByText("80%")).toBeVisible();
-  await group.click();
-  const link = page.getByRole("link", { name: /Weekly: 80% left/ });
-  await expect.element(link).toHaveAttribute("href", "/usage");
-  expect(link.element().closest("[data-thread-status-bar]")).not.toBeNull();
+  expect(page.getByRole("region", { name: "Usage limits" }).query()).toBeNull();
+  await expect.element(page.getByLabelText("Context: 20% used")).toBeVisible();
   await screen.rerender(bar(35));
-  await expect.element(page.getByRole("link", { name: /Weekly: 65% left/ })).toBeVisible();
   await expect.element(page.getByLabelText("Context: 35% used")).toBeVisible();
-  await group.click();
 });
 
 it("shows only diff counts and opens the same diff without exposing action menus", async () => {

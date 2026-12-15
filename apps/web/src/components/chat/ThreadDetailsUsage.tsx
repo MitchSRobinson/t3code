@@ -105,7 +105,8 @@ export function ThreadDetailsUsage({
   const windows =
     resolved?.kind === "pool" ? resolved.windows : notice ? [] : (limits?.windows ?? []);
   const rows = [
-    ...windows.map((window) => ({
+    // The sidebar owns the weekly summary. Keep other provider types and HTTP quotas here.
+    ...(windows.some((window) => window.kind === "weekly") ? [] : windows).map((window) => ({
       key: `${window.kind}:${window.id}`,
       window,
       accountLabel: undefined,
@@ -145,7 +146,7 @@ export function ThreadDetailsUsage({
     ]);
   }
   const collapsed = collapsedGroups(saved);
-  if (!resolved && quotas.length === 0) return null;
+  if (rows.length === 0 && !notice && !limits?.needsUsageAccess) return null;
 
   return (
     <ThreadDetailsSection
