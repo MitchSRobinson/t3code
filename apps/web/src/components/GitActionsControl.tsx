@@ -991,6 +991,58 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
   );
 }
 
+export function useThreadChangesTotals({
+  activeEnvironmentId,
+  gitCwd,
+  gitStatus,
+  changesBaseRef,
+  workspaceMutationId,
+  showChanges,
+}: {
+  activeEnvironmentId: ScopedThreadRef["environmentId"] | null;
+  gitCwd: string | null;
+  gitStatus: VcsStatusResult | null | undefined;
+  changesBaseRef: string | null;
+  workspaceMutationId: string | null;
+  showChanges: boolean;
+}) {
+  const messages = useMessages();
+  const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
+  const ignoreWhitespace =
+    useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
+  const { canReadFiles } = useFilesystemReadAccess(activeEnvironmentId, messages);
+  // Same input and workspace revision as the Diff panel's branch query, so both read one
+  // cached result, under the same status detail.
+  const changesStatusRevision = branchChangesStatusRevision(gitStatus) ?? null;
+  const changesPreview = useEnvironmentQuery(
+    showChanges &&
+      gitStatus?.isRepo &&
+      canReadFiles &&
+      changesStatusRevision !== null &&
+      activeEnvironmentId !== null &&
+      gitCwd !== null
+      ? revisionedQuery(
+          reviewEnvironment.diffPreview({
+            environmentId: activeEnvironmentId,
+            input: {
+              cwd: gitCwd,
+              ...(changesBaseRef ? { baseRef: changesBaseRef } : {}),
+              ignoreWhitespace,
+              metadataOnly: true,
+              sourceKind: "branch-range",
+            },
+          }),
+          workspaceMutationId,
+          { detail: changesStatusRevision },
+        )
+      : null,
+  );
+  return resolveChangesTotals(
+    gitStatus,
+    changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
+  );
+}
+
 // Local state belongs to one checkout; a new key drops it when the target changes.
 export const GitActionsControl = memo(function GitActionsControl(props: GitActionsControlProps) {
   const checkoutKey = JSON.stringify([
@@ -1067,40 +1119,14 @@ function CheckoutGitActionsControl({
   const isRepo = gitStatus?.isRepo ?? true;
   const hasPrimaryRemote = gitStatus?.hasPrimaryRemote ?? false;
   const gitStatusForActions = gitStatus;
-  const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
-  const ignoreWhitespace =
-    useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
-  const { canReadFiles } = useFilesystemReadAccess(activeEnvironmentId, messages);
-  // Same input and workspace revision as the Diff panel's branch query, so both read one
-  // cached result, under the same status detail.
-  const changesStatusRevision = branchChangesStatusRevision(gitStatusForActions) ?? null;
-  const changesPreview = useEnvironmentQuery(
-    showChanges &&
-      isRepo &&
-      canReadFiles &&
-      changesStatusRevision !== null &&
-      activeEnvironmentId !== null &&
-      gitCwd !== null
-      ? revisionedQuery(
-          reviewEnvironment.diffPreview({
-            environmentId: activeEnvironmentId,
-            input: {
-              cwd: gitCwd,
-              ...(changesBaseRef ? { baseRef: changesBaseRef } : {}),
-              ignoreWhitespace,
-              metadataOnly: true,
-              sourceKind: "branch-range",
-            },
-          }),
-          workspaceMutationId,
-          { detail: changesStatusRevision },
-        )
-      : null,
-  );
-  const resolvedChangesTotals = resolveChangesTotals(
-    gitStatusForActions,
-    changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
-  );
+  const resolvedChangesTotals = useThreadChangesTotals({
+    activeEnvironmentId,
+    gitCwd,
+    gitStatus,
+    changesBaseRef,
+    workspaceMutationId,
+    showChanges,
+  });
   const changesTotals = resolvedChangesTotals ?? { insertions: 0, deletions: 0 };
   const changesBreakdown = resolvedChangesTotals?.breakdown ?? null;
   const changesBaseLabel = resolvedChangesTotals

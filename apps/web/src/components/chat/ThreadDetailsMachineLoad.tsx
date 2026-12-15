@@ -9,6 +9,8 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
 import { use, useState, useSyncExternalStore } from "react";
 
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { CpuIcon } from "lucide-react";
 import { formatBytes } from "../../lib/formatBytes";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
@@ -147,7 +149,9 @@ function DiskTooltip({
 /** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
 export function ThreadDetailsMachineLoad({
   environmentId,
+  compact = false,
 }: {
+  readonly compact?: boolean;
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
@@ -179,6 +183,30 @@ export function ThreadDetailsMachineLoad({
   const snapshot = sample;
   const usedMemory = snapshot.totalMemoryBytes - snapshot.availableMemoryBytes;
   const storage = summarizeHostStorage(snapshot);
+  if (compact) {
+    const cpu = snapshot.cpuUtilization === null ? "–" : `${percentOf(snapshot.cpuUtilization)}%`;
+    const memory =
+      snapshot.totalMemoryBytes > 0 ? `${percentOf(usedMemory / snapshot.totalMemoryBytes)}%` : "–";
+    const disk = storage ? `${storage.primary.usedPercent}%` : "–";
+    const label = [
+      `${gt({ context: "machine load row label" })`CPU`} ${cpu}`,
+      `${gt({ context: "machine load row label" })`Memory`} ${memory}`,
+      `${gt({ context: "machine load row label" })`Disk`} ${disk}`,
+    ].join(" · ");
+    return (
+      <SharedTooltipTrigger
+        render={<span className="flex items-center gap-1.5" />}
+        label={label}
+        side="top"
+      >
+        <CpuIcon aria-hidden />
+        <span className="sr-only">{label}</span>
+        <span aria-hidden className="flex gap-1.5 text-foreground">
+          {cpu} <span>{memory}</span> <span>{disk}</span>
+        </span>
+      </SharedTooltipTrigger>
+    );
+  }
   // CPU and storage stalls both slow work down, so the CPU row carries the worse of the two.
   const cpuTone =
     pressure === undefined
