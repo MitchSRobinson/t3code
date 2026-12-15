@@ -21,13 +21,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  FolderGitIcon,
-  PinOffIcon,
-  PlusIcon,
-} from "lucide-react";
+import { FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
 import { useMessages, msg, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 
@@ -40,12 +34,11 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsEnvironment } from "~/state/vcs";
 import { useThreadRepositoryPins, useThreadRepositoryPinsStore } from "~/threadRepositoryPinsStore";
 
-import { GitActionsControl } from "../GitActionsControl";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
-  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
@@ -67,7 +60,7 @@ interface ThreadRepositorySectionsProps {
   onTaskFolderChange: () => void;
   /** Says so when no repository is listed, instead of leaving the section blank. */
   explainsEmpty: boolean;
-  showActions: boolean;
+  onOpenRepository: (path: string) => void;
 }
 
 const RepositorySection = memo(function RepositorySection(props: {
@@ -76,15 +69,11 @@ const RepositorySection = memo(function RepositorySection(props: {
   name: string;
   cwd: string;
   removable: boolean;
-  expanded: boolean;
   overflow: boolean;
-  owner: { readonly threadId?: ThreadId; readonly projectId?: ProjectId };
-  showActions: boolean;
-  onToggle: (key: string) => void;
+  onOpenRepository: (path: string) => void;
   onRemove: (key: string) => void;
 }) {
-  // Local status only: a remote read for every listed repository would fetch on a timer. The
-  // expanded section's actions hold the full subscription, and its remote updates land here too.
+  // The Diff panel subscribes to remote status for the selected repository.
   const status = useEnvironmentQuery(
     vcsEnvironment.status({
       environmentId: props.threadRef.environmentId,
@@ -92,10 +81,6 @@ const RepositorySection = memo(function RepositorySection(props: {
     }),
   );
   const summary = repositorySectionSummary(status.data);
-  const expandable = props.showActions || props.removable;
-  const expanded = props.expanded && expandable;
-  const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
-  const bodyId = `thread-repository-${props.sectionKey}`;
   const gt = useGT();
   const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
 
@@ -104,24 +89,14 @@ const RepositorySection = memo(function RepositorySection(props: {
       role="group"
       aria-label={gt`Repository ${{ name: props.name }}`}
       data-thread-details-repository-overflow={props.overflow || undefined}
-      className="flex flex-col"
+      className="flex items-center"
     >
       <ThreadDetailsControl
         size="sm"
         variant="ghost"
         part="row"
-        {...(expandable
-          ? {
-              "aria-expanded": expanded,
-              "aria-controls": expanded ? bodyId : undefined,
-              onClick: () => props.onToggle(props.sectionKey),
-            }
-          : { render: <div /> })}
+        onClick={() => props.onOpenRepository(props.sectionKey)}
       >
-        <Chevron
-          className={cn(THREAD_DETAILS_PANEL_CHEVRON_CLASS, !expandable && "invisible")}
-          aria-hidden
-        />
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <span dir={textDirection(props.name)} className="max-w-2/3 shrink-0 truncate">
             {props.name}
@@ -150,7 +125,7 @@ const RepositorySection = memo(function RepositorySection(props: {
                     +{formatDiffCount(summary.insertions)}
                   </span>
                   <span aria-hidden="true" className="text-diff-deletion-foreground">
-                    -{formatDiffCount(summary.deletions)}
+                    −{formatDiffCount(summary.deletions)}
                   </span>
                 </span>
               ) : null}
@@ -158,31 +133,22 @@ const RepositorySection = memo(function RepositorySection(props: {
           ) : null}
         </span>
       </ThreadDetailsControl>
-      {expanded ? (
-        <div id={bodyId} className="flex flex-col ps-4">
-          {props.showActions ? (
-            <GitActionsControl
-              target={{ key: props.sectionKey, cwd: props.cwd, name: props.name }}
-              threadRef={props.threadRef}
-              owner={props.owner}
-              showChanges={false}
-            />
-          ) : null}
-          {props.removable ? (
+      {props.removable ? (
+        <SharedTooltipTrigger
+          label={gt`Remove from this thread`}
+          render={
             <ThreadDetailsControl
               size="sm"
               variant="ghost"
-              part="row"
+              part="icon"
               tone="muted"
+              aria-label={gt`Remove from this thread`}
               onClick={() => props.onRemove(props.sectionKey)}
-            >
-              <PinOffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-              <span className={THREAD_DETAILS_PANEL_LABEL_CLASS}>
-                <T>Remove from this thread</T>
-              </span>
-            </ThreadDetailsControl>
-          ) : null}
-        </div>
+            />
+          }
+        >
+          <PinOffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+        </SharedTooltipTrigger>
       ) : null}
     </div>
   );
@@ -255,7 +221,6 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
   const unpin = useThreadRepositoryPinsStore((state) => state.unpin);
   const { canReadFiles } = useFilesystemReadAccess(props.environmentId);
   const [showAll, setShowAll] = useState(false);
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const canAddWorktree = useAtomValue(
     filesystemEnvironment.addTaskFolderRepository.permissionAtom(props.environmentId),
@@ -298,12 +263,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
     }
     props.onTaskFolderChange();
     setShowAll(true);
-    setExpandedKey(repository.repositoryPath);
   };
-  const owner = props.isServerThread
-    ? { threadId: props.threadId }
-    : { projectId: props.projectId };
-  const toggle = (key: string) => setExpandedKey((current) => (current === key ? null : key));
   const remove = (key: string) => unpin(threadRef, key);
   const renderSection = (section: ThreadRepositorySection, index: number) => (
     <RepositorySection
@@ -313,11 +273,8 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
       name={section.name}
       cwd={section.cwd}
       removable={section.origin === "pinned"}
-      expanded={expandedKey === section.key}
       overflow={index >= THREAD_REPOSITORY_SECTIONS_VISIBLE}
-      owner={owner}
-      showActions={props.showActions}
-      onToggle={toggle}
+      onOpenRepository={props.onOpenRepository}
       onRemove={remove}
     />
   );
@@ -325,7 +282,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
   return (
     <>
       {sections.visible.length === 0 && props.explainsEmpty && props.reachesTracked ? (
-        <p className="px-2.5 py-2 text-xs/5 text-muted-foreground">
+        <p className="px-1.5 text-2xs text-muted-foreground">
           {taskFolder === null
             ? gt`Repositories appear here once this thread changes them.`
             : gt`This thread has no repository worktrees yet.`}
@@ -378,7 +335,6 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
                   pin(threadRef, repository);
                   // Pins beyond the visible few would land folded away, out of sight.
                   if (pinned.length >= THREAD_REPOSITORY_SECTIONS_VISIBLE) setShowAll(true);
-                  setExpandedKey(repository.repositoryPath);
                 }}
               />
             ) : null}

@@ -180,12 +180,12 @@ export function ThreadAutomationsPanel(props: {
         />
       }
     >
-      <ul className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0">
+      <ul className="m-0 flex list-none items-center p-0">
         {boundTasks.map((task) => (
           <li
             key={task.id}
             className={cn(
-              "group flex items-center rounded-lg py-1.5",
+              "group flex items-center rounded-lg",
               THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
             )}
           >
@@ -200,7 +200,7 @@ export function ThreadAutomationsPanel(props: {
               />
             </span>
             <SharedTooltipTrigger
-              render={<div className="min-w-0 flex-1" />}
+              render={<div className="flex max-w-64 items-center gap-1.5" />}
               label={
                 <>
                   <p className="font-medium" dir={textDirection(task.title)}>
@@ -211,10 +211,10 @@ export function ThreadAutomationsPanel(props: {
                   </p>
                 </>
               }
-              side="left"
+              side="top"
             >
               <span
-                className="block truncate text-sm font-medium text-foreground/80"
+                className="block truncate text-2xs font-medium text-foreground/80"
                 dir={textDirection(task.title)}
               >
                 {task.title}
@@ -283,7 +283,6 @@ export function ThreadAutomationsPanel(props: {
           </li>
         ))}
       </ul>
-      {/* Kept last: the details card treats a section whose last child is empty as empty. */}
       {tasksQuery.error !== null ? (
         <p className="px-2.5 py-1.5 text-2xs text-destructive">
           <T>

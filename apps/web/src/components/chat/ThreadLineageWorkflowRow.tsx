@@ -113,7 +113,7 @@ function WorkflowMemberRow({
             </span>
           ) : null}
         </TooltipTrigger>
-        <ThreadHoverCardPopup side="left">
+        <ThreadHoverCardPopup side="top">
           <SubagentTooltipContent
             title={member.title}
             model={member.model}
@@ -166,7 +166,7 @@ export function ThreadLineageWorkflowRow({
   const label = group.workflow.workflowName ?? group.workflow.title;
   const phases = group.phases.filter((phase) => phase.members.length > 0);
   return (
-    <li className="group" data-workflow-expanded={expanded ? "" : undefined}>
+    <li className="group flex items-center" data-workflow-expanded={expanded ? "" : undefined}>
       <div className={cn("relative", THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS)}>
         {header}
         {onStop ? (
@@ -188,7 +188,7 @@ export function ThreadLineageWorkflowRow({
                   <T>Stop entire workflow</T>
                 </>
               }
-              side="left"
+              side="top"
             >
               {stopping ? (
                 <Spinner aria-hidden size="xs" />
@@ -217,12 +217,12 @@ export function ThreadLineageWorkflowRow({
         </ThreadDetailsControl>
       </div>
       {expanded ? (
-        <ul className="m-0 list-none p-0 ps-6.5">
+        <ul className="m-0 flex list-none items-center p-0 ps-6.5">
           {phases.map((phase) => {
             const open = phaseOpen.get(phase.index) ?? phase.state === "running";
             const status = phaseStatusLabel(phase);
             return (
-              <li key={phase.index}>
+              <li key={phase.index} className="flex items-center">
                 <CollapsibleSectionHeader
                   variant="panel"
                   tone={phase.state === "running" ? "emphasized" : "muted"}
@@ -258,7 +258,7 @@ export function ThreadLineageWorkflowRow({
                   {phase.title}
                 </CollapsibleSectionHeader>
                 {open ? (
-                  <ul className="m-0 list-none p-0">
+                  <ul className="m-0 flex list-none items-center p-0">
                     {phase.members.map((member) => (
                       <WorkflowMemberRow
                         key={member.id}

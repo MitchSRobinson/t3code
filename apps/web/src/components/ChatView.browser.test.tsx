@@ -21,6 +21,8 @@ import "~/components/ChatView";
 import { DraftId, readComposerDraftPrompt, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
+import { startWorkspaceFocusIn } from "~/lib/workspaceFocus";
+import { isMacPlatform } from "~/lib/utils";
 import { getRouter } from "~/router";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
 import { writeHandoffToComposer } from "~/components/pullRequest/usePullRequestActions";
@@ -986,6 +988,7 @@ it("opening the right panel keeps the chat on screen", async () => {
   using _environment = installFakeEnvironment([thread]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
+    persistComposerContextStrip: true,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   await page.viewport(1400, 900);
@@ -998,6 +1001,19 @@ it("opening the right panel keeps the chat on screen", async () => {
     router: false,
   });
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+
+  const bar = page.getByRole("region", { name: "Thread details" });
+  await expect.element(bar).toBeVisible();
+  expect(
+    document.querySelector('[data-thread-panel-toggle], [data-slot="composer-context-strip"]'),
+  ).toBeNull();
+  using focus = new DisposableStack();
+  focus.defer(startWorkspaceFocusIn(document));
+  const mod = isMacPlatform(navigator.platform) ? "Meta" : "Control";
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard(`{${mod}>}{Shift>}B{/Shift}{/${mod}}`);
+  await vi.waitFor(() => expect(bar.element().contains(document.activeElement)).toBe(true));
+  expect(document.querySelector("[data-thread-details-card]")).toBeNull();
 
   act(() => useRightPanelStore.getState().open(scopeThreadRef(ENVIRONMENT_ID, thread.id), "diff"));
 

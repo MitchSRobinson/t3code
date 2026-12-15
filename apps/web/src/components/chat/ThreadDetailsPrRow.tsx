@@ -559,7 +559,6 @@ export function ThreadDetailsPrRow({
           variant="ghost"
           size="sm"
           part={part}
-          className={part === "heading" && !showChecks ? "min-h-8" : undefined}
           aria-label={openAriaLabel}
           onPointerEnter={preloadPullRequestDetailPanel}
           onFocus={preloadPullRequestDetailPanel}
@@ -587,8 +586,8 @@ export function ThreadDetailsPrRow({
   return (
     <>
       {detail !== null && (showChecks || trailingAction !== null || watching) ? (
-        <div className="flex min-h-9 min-w-0 flex-wrap items-center justify-end gap-x-2 pe-1">
-          <div className="flex min-w-0 grow basis-36 flex-col">
+        <div className="flex items-center gap-1">
+          <div className="flex items-center">
             {openRow(detail.title, "heading")}
             {showChecks && checksRollup !== null ? (
               <PullRequestChecksPopover

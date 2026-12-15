@@ -21,7 +21,7 @@ import { groupBy } from "effect/Array";
 import * as Schema from "effect/Schema";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
@@ -94,7 +94,6 @@ export function ThreadDetailsUsage({
   const gt = useGT();
   const m = useMessages();
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const limitsRef = useRef<HTMLDivElement>(null);
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
   const resolved = resolveThreadDetailsLimits(providerInstanceId, model, providers, sources, now);
@@ -157,10 +156,7 @@ export function ThreadDetailsUsage({
         limits?.needsUsageAccess || rows.length === 0 ? true : undefined
       }
     >
-      <div
-        ref={limitsRef}
-        className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 gap-y-1 text-xs"
-      >
+      <div className="flex items-center gap-1">
         {limits?.needsUsageAccess && providerInstanceId !== null ? (
           <UsageAccessRow
             environmentId={environmentId}
@@ -195,7 +191,7 @@ export function ThreadDetailsUsage({
               onOpenChange={(open) =>
                 setCollapsed((current) => ({ ...collapsedGroups(current), [key]: !open }))
               }
-              className="col-span-3 min-w-0"
+              className="flex items-center"
             >
               <CollapsibleTrigger render={<ThreadDetailsControl />} className="group/limits">
                 {driver ? (
@@ -261,11 +257,11 @@ export function ThreadDetailsUsage({
                   />
                 </span>
               </CollapsibleTrigger>
-              <CollapsiblePanel>
-                <div className="mx-px flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-0.5">
+              <CollapsiblePanel animate={false}>
+                <div className="flex items-center gap-1">
                   {limits.flatMap(({ key, reading }) => {
                     const { weeklyMembers } = reading;
-                    const props = { anchor: limitsRef, now, showUsed, accountLabel };
+                    const props = { now, showUsed, accountLabel };
                     if (!weeklyMembers) {
                       return <LimitRow key={key} {...props} reading={reading} />;
                     }
@@ -305,7 +301,7 @@ function UsageAccessRow({
   if (provider === undefined) return null;
   return (
     <>
-      <div className="col-span-3 grid h-6 grid-cols-subgrid items-center px-2.5">
+      <div className="flex h-6 items-center gap-2 px-1">
         <span className="text-muted-foreground">
           {gt({ context: "usage limits row label" })`Limits`}
         </span>
@@ -360,12 +356,13 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       showHeading={false}
       data-thread-details-compact-rows
     >
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
+      <div className="flex items-center">
         <UsageRow
           label={gt({ context: "context window row label" })`Context`}
           fill={used}
           tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
           tick={tick}
+          compactPercent
           muted
           value={
             maxTokens !== null
@@ -447,14 +444,12 @@ function limitValueColor(tone: UsageTone) {
 }
 
 function LimitRow({
-  anchor,
   reading,
   member,
   now,
   accountLabel,
   showUsed,
 }: {
-  readonly anchor: RefObject<HTMLDivElement | null>;
   readonly reading: ReturnType<typeof limitReading>;
   readonly member?: LimitPoolMember;
   readonly now: number;
@@ -504,7 +499,6 @@ function LimitRow({
       ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
       : gt`${{ label: window.label }}: ${{ left }}% left`;
   const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
-  const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -519,8 +513,7 @@ function LimitRow({
               ...(account ? [account] : []),
             ].join(". ")}
             className={cn(
-              "relative isolate flex min-h-8 min-w-[min(7rem,100%)] grow items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
-              wide ? "basis-full" : "basis-[45%]",
+              "relative isolate flex h-6 items-center gap-1.5 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
             )}
           />
         }
@@ -566,7 +559,7 @@ function LimitRow({
           {displayed}%
         </span>
       </TooltipTrigger>
-      <TooltipPopup anchor={anchor} side="left" sideOffset={16}>
+      <TooltipPopup side="top">
         <div className="flex flex-col gap-0.5 text-muted-foreground">
           <span className="text-foreground">{title}</span>
           {details.map((detail) => (
@@ -586,6 +579,8 @@ export function UsageRow({
   tone,
   tick = null,
   value,
+  detailed = false,
+  compactPercent = false,
   ariaValue = value,
   description = [],
   tooltip,
@@ -599,6 +594,8 @@ export function UsageRow({
   /** A marker on the bar, from 0 to 100. */
   readonly tick?: number | null;
   readonly value: string;
+  readonly detailed?: boolean;
+  readonly compactPercent?: boolean;
   readonly ariaValue?: string;
   /** Tooltip details a screen reader reads after the value, as part of the row's name. */
   readonly description?: readonly string[];
@@ -611,7 +608,8 @@ export function UsageRow({
   const rowProps = {
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
     className: cn(
-      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      "flex h-6 items-center gap-1.5 rounded px-1.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      detailed && "col-span-full grid grid-cols-subgrid gap-x-2",
       opensUsage
         ? "group cursor-pointer active:bg-black/[0.06] dark:active:bg-white/[0.12]"
         : "cursor-default",
@@ -632,7 +630,12 @@ export function UsageRow({
           {label}
         </span>
         {fill !== null ? (
-          <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
+          <span
+            className={cn(
+              "relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline",
+              detailed ? "col-start-2" : "hidden w-9 @min-[90rem]/status:block",
+            )}
+          >
             {fill > 0 ? (
               <span
                 className={cn(
@@ -660,9 +663,8 @@ export function UsageRow({
         ) : null}
         <span
           className={cn(
-            // Text-only rows span the bar column so they never widen the shared value column.
             "text-end font-medium whitespace-nowrap tabular-nums",
-            fill === null && "col-span-2",
+            detailed && "col-start-3",
             tone === "error"
               ? "text-error-foreground"
               : tone === "warning"
@@ -672,12 +674,28 @@ export function UsageRow({
                   : "text-foreground/80",
           )}
         >
-          {value}
+          {detailed ? (
+            fill === null ? (
+              gt`Unavailable`
+            ) : (
+              `${fill}%`
+            )
+          ) : fill !== null && compactPercent ? (
+            <>
+              <span className="@min-[90rem]/status:hidden">{fill}%</span>
+              <span className="@max-[90rem]/status:hidden">{value}</span>
+            </>
+          ) : (
+            value
+          )}
         </span>
       </TooltipTrigger>
-      {/* Rows sit 8px inside the card; clear its edge instead of overlapping it. */}
-      <TooltipPopup side="left" sideOffset={16}>
+      <TooltipPopup side="top">
         <div className="flex flex-col gap-0.5">
+          <span className="text-foreground">
+            {label} · {value}
+            {fill === null || !compactPercent ? null : ` · ${fill}%`}
+          </span>
           {tooltip}
           {opensUsage ? <span className="text-muted-foreground">{gt`Open usage`}</span> : null}
         </div>

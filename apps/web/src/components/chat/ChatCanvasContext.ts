@@ -5,7 +5,6 @@ export const ChatCanvasContext = createContext<{
   lane: { padding: number; minChatWidth: number };
   layout: ReturnType<typeof resolveChatCanvasLayout>;
   previewKey: string | null;
-  detailsCardTopInset: number;
 } | null>(null);
 
 export const useChatCanvas = () => useContext(ChatCanvasContext);

@@ -15,14 +15,12 @@ describe("thread details items", () => {
       items: { usage: false, context: false, repositories: false },
       usage: false,
       context: false,
-      gitActions: true,
     },
     {
       legacy: false,
       items: { usage: true, retired: false, gitActions: false },
       usage: true,
       context: true,
-      gitActions: false,
     },
   ])("respects overrides and the retired Usage flag: %o", (row) => {
     const visibility = resolveThreadDetailsVisibility({
@@ -32,29 +30,36 @@ describe("thread details items", () => {
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
     expect(visibility.servers).toBe(true);
-    expect(visibility.gitActions).toBe(row.gitActions);
+    expect(visibility).not.toHaveProperty("gitActions");
     expect(visibility.repositories).toBe(false);
   });
 
-  it.each([{}, { gitActions: false }])(
-    "keeps Repositories where it was when Git actions changes: %o",
-    (items) => {
-      const settings = { threadDetailsItems: items, threadDetailsUsageEnabled: false };
-      const before = resolveThreadDetailsVisibility(settings);
-      const gitActions = THREAD_DETAILS_ITEMS.find((item) => item.id === "gitActions")!;
-      const after = resolveThreadDetailsVisibility({
-        ...settings,
-        threadDetailsItems: setThreadDetailsItem(settings, gitActions, !before.gitActions),
-      });
-      expect(after.gitActions).toBe(!before.gitActions);
-      expect(after.repositories).toBe(before.repositories);
-    },
-  );
+  it("lets an explicit repository choice override the old Git actions preference", () => {
+    const settings = {
+      threadDetailsItems: { gitActions: false, scripts: true },
+      threadDetailsUsageEnabled: false,
+    };
+    const repositories = THREAD_DETAILS_ITEMS.find((item) => item.id === "repositories")!;
+    const visibility = resolveThreadDetailsVisibility({
+      ...settings,
+      threadDetailsItems: setThreadDetailsItem(settings, repositories, true),
+    });
+    expect(visibility.repositories).toBe(true);
+    expect(visibility).not.toHaveProperty("scripts");
+  });
 
   it("orders blocks from the saved list, keeping unknown ids out and missing ones near their default neighbor", () => {
     expect(
       resolveThreadDetailsOrder({
-        threadDetailsOrder: ["relationships", "retired", "environment", "branch", "relationships"],
+        threadDetailsOrder: [
+          "relationships",
+          "openIn",
+          "scripts",
+          "retired",
+          "environment",
+          "branch",
+          "relationships",
+        ],
       }),
     ).toEqual([
       "relationships",
@@ -64,8 +69,6 @@ describe("thread details items", () => {
       "machineLoad",
       "environment",
       "workspace",
-      "openIn",
-      "scripts",
       "branch",
       "git",
       "repositories",

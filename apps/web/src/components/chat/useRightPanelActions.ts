@@ -173,10 +173,19 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     onDiffPanelOpen?.();
   };
   const addDiffSurfaceStable = useStableCallback(addDiffSurface);
-  const openChangesFromThreadPanel = () => {
-    addDiffSurface();
+  const openChangesFromStatusBar = (repositoryPath?: string) => {
+    if (!activeThreadRef || !diffAvailable) return;
+    if (repositoryPath === undefined) {
+      addDiffSurface();
+      return;
+    }
+    const diff = useDiffPanelStore.getState();
+    diff.selectGitRepository(activeThreadRef, repositoryPath);
+    diff.selectGitScope(activeThreadRef, "branch");
+    useRightPanelStore.getState().open(activeThreadRef, "diff");
+    onDiffPanelOpen?.();
   };
-  const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);
+  const openChangesFromStatusBarStable = useStableCallback(openChangesFromStatusBar);
   const addFilesSurface = () => {
     if (!activeThreadRef || !activeProject) return;
     useRightPanelStore.getState().open(activeThreadRef, "files");
@@ -290,11 +299,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     focusActivePanelTerminal(activeThreadRef);
   };
   const toggleRightPanelStable = useStableCallback(toggleRightPanel);
-  const toggleThreadPanel = () => {
-    if (!activeThreadRef) return;
-    useRightPanelStore.getState().toggleThreadPanel(activeThreadRef, "popover");
-  };
-  const toggleThreadPanelStable = useStableCallback(toggleThreadPanel);
   const toggleRightPanelMaximized = () => {
     if (!activeThreadRef) return;
     if (!rightPanelOpen) {
@@ -360,7 +364,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     "rightPanel.toggleMaximized": ({ event }) => {
       if (!event.repeat) toggleRightPanelMaximized();
     },
-    "threadPanel.toggle": () => toggleThreadPanel(),
+    "threadPanel.toggle": ({ event }) => {
+      if (event.repeat) return;
+      const inBar = view.document.activeElement?.closest("[data-thread-status-bar]");
+      requestWorkspaceFocus({ area: inBar ? "content" : "details" }, view.document);
+    },
     "diff.toggle": () => onToggleDiff(),
   } satisfies ChatShortcutCommands;
 
@@ -382,10 +390,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
     onToggleDiffStable,
-    openChangesFromThreadPanelStable,
+    openChangesFromStatusBarStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,
-    toggleThreadPanelStable,
   };
 }

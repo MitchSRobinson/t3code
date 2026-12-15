@@ -114,9 +114,9 @@ Merging or closing a PR can settle the thread if you opened it there, checked it
 
 - **Usage limits**: When a provider hits a rate/usage limit (**Limited**), press **Resume** in an empty composer after reset (or send a message). If the provider reports a reset time, choose **Resume at reset** or **Snooze until reset**—or enable defaults in **Settings → Threads** (**Resume after usage limits** / **Snooze until limits reset**).
 - **Subagents**: Follow delegated work in the conversation or tap the agent count beside the collapsed work duration on mobile. On web and desktop, you can also use **Lineage** or the right panel's **Subagents** tab. With proactive panels enabled, the tab opens automatically when a new subagent starts. After you dismiss it, it stays closed until another subagent starts or you reopen it. Stopping a parent thread also stops its delegated subagents. Subagents started internally by the provider are read-only. Message the parent thread instead.
-- **Thread status** (web/desktop): Use the bar below the composer to open changes, linked pull requests, or agent activity. Select **+** to open thread details and project actions. On small screens, open thread details from the header.
-- **Running dev servers** (web/desktop): The thread details card lists local servers started by the thread's terminals or Claude agent with their ports. Click one to open it in the browser panel, or **Stop** to end it (macOS/Linux only).
-- **Customize thread details**: Right-click the thread details card or open **Settings → Appearance → Thread details** to show/hide rows.
+- **Thread status** (web/desktop): Select the branch in the bottom status bar to search or switch branches. Select the green and red line counts to open the diff. The editor icon on the right opens the project in your preferred editor. Use the arrow beside it to change editors. Scroll sideways or use the arrows to reach more items. Press `Cmd+Shift+B` (macOS) or `Ctrl+Shift+B` (Windows/Linux) to move focus between the bar and the chat.
+- **Running dev servers** (web/desktop): The status bar lists local servers started by the thread's terminals or Claude agent with their ports. Click one to open it in the browser panel, or **Stop** to end it (macOS/Linux only).
+- **Customize thread details**: Right-click the status bar or open **Settings → Appearance → Thread details** to choose which items appear. Drag the grip at the left edge of an item to move it.
 
 ## Open a thread beside the one you are in
 
@@ -133,7 +133,7 @@ On web and desktop, subagents, side chats, and [threads on linked machines](./re
 
 In the desktop app, enable **Settings → Labs → Thread pop-out windows**. Then choose **Pop out into window** from the thread's title menu, its right-click menu in the sidebar, or the command palette. You can also bind a key to `thread.popout`. The thread opens in its own window, so you can keep it on another screen while you work in the main window.
 
-- A pop-out shows one thread with its thread details, terminal, and right panel. Files, diffs, pull requests, and commands you open or run there stay in that window. It has no thread list.
+- A pop-out shows one thread with its status bar, terminal, and right panel. Files, diffs, pull requests, and commands you open or run there stay in that window. It has no thread list.
 - To bring a thread back, choose **Return to main window** from the pop-out's title menu, or **Bring back here** in the main window. Closing the pop-out also returns the thread, and leaves the main window where it is. A running turn and open terminals continue.
 - When you follow a link to another thread from a pop-out, its own window comes forward if it has one. Otherwise, the thread opens in the main window. A quote takes you to the quoted text in the window that shows it.
 - New threads, Settings, and the command palette open in the main window. The pop-out stays open.
@@ -146,6 +146,6 @@ Ask a quick side question about a thread without polluting its history. A side c
 
 - **Start** (web/desktop): Send `/side <question>` or `/btw <question>`, or choose **Side chat** from the right panel's **+** menu.
 - **Ask about a passage** (web/desktop): Select text in an assistant message and click **Ask in side chat**. A new side chat opens with the selection quoted in its composer. Nothing is sent until you send it, and the parent thread's draft stays as it is. The action shows once the thread's worktree is set up, and needs a server that supports side chats.
-- **Find later**: Listed under **Side chats** in thread details (web/desktop) or above the composer (mobile); hidden from the main sidebar.
+- **Find later**: Listed under **Side chats** in the status bar (web/desktop) or above the composer (mobile); hidden from the main sidebar.
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.

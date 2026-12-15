@@ -154,7 +154,7 @@ function LinkedIssueRow({
     </>
   );
   return compact ? (
-    <div className="pb-1.5">
+    <div className="flex items-center">
       <SharedTooltipTrigger
         render={<ThreadDetailsControl part="title" render={<a {...anchorProps} />} />}
         label={
@@ -167,14 +167,11 @@ function LinkedIssueRow({
         className="w-80 max-w-[calc(100vw-2rem)]"
       >
         {glyph}
-        <span
-          className="min-w-0 flex-1 line-clamp-2 whitespace-normal text-start leading-4.5"
-          dir={textDirection(title)}
-        >
+        <span className="min-w-0 flex-1 truncate text-start" dir={textDirection(title)}>
           {title}
         </span>
       </SharedTooltipTrigger>
-      <div className="flex h-5 min-w-0 items-center gap-1.5 ps-9 pe-2.5 text-xs text-muted-foreground">
+      <div className="flex h-5 min-w-0 items-center gap-1.5 pe-1.5 text-xs text-muted-foreground">
         <span aria-hidden className="shrink-0 tabular-nums">
           {link.displayKey}
         </span>
@@ -225,7 +222,7 @@ export function ThreadDetailsIssueRows({
     <>
       {row(first)}
       {expanded ? (
-        <div data-thread-details-issue-list className="flex flex-col">
+        <div data-thread-details-issue-list className="flex items-center">
           {rest.map(row)}
         </div>
       ) : null}

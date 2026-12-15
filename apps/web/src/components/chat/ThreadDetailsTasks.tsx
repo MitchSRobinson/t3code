@@ -15,14 +15,7 @@ const STATUS_LABEL = {
   completed: msg("Completed"),
 } satisfies Record<OrchestrationV2PlanStep["status"], string | Msg>;
 
-/** The agent's latest task list; collapsed, or in a short card, it keeps only the current step. */
-export function ThreadDetailsTasks({
-  plan,
-  compact,
-}: {
-  readonly plan: TaskListPlan;
-  readonly compact: boolean;
-}) {
+export function ThreadDetailsTasks({ plan }: { readonly plan: TaskListPlan }) {
   const gt = useGT();
   const m = useMessages();
   const [expanded, setExpanded] = useState(false);
@@ -40,25 +33,6 @@ export function ThreadDetailsTasks({
       {done}/{plan.steps.length}
     </span>
   );
-
-  if (compact) {
-    return (
-      <ThreadDetailsSection
-        headingId="thread-details-tasks-heading"
-        title={gt`Tasks`}
-        showHeading={false}
-        data-thread-details-compact-rows
-      >
-        <div className="flex h-6 min-w-0 items-center gap-2 px-2.5 text-xs">
-          <span className="shrink-0 text-muted-foreground">{gt`Tasks`}</span>
-          <span className="min-w-0 flex-1 truncate text-foreground/80">
-            {current?.text ?? gt`All done`}
-          </span>
-          {count}
-        </div>
-      </ThreadDetailsSection>
-    );
-  }
 
   return (
     <ThreadDetailsSection
@@ -84,12 +58,12 @@ export function ThreadDetailsTasks({
         </Button>
       }
     >
-      <ul data-thread-details-task-list className="flex max-h-48 flex-col overflow-y-auto text-xs">
+      <ul data-thread-details-task-list className="flex items-center gap-1 text-2xs">
         {!expanded && !current ? (
           <li className="px-2.5 py-1 text-muted-foreground/60">{gt`All done`}</li>
         ) : null}
         {(expanded ? plan.steps : current ? [current] : []).map((step) => (
-          <li key={step.id} className="flex min-w-0 items-start gap-2 px-2.5 py-1">
+          <li key={step.id} className="flex items-center gap-1.5 px-1">
             <span
               aria-hidden
               className={cn(
@@ -111,7 +85,7 @@ export function ThreadDetailsTasks({
             </span>
             <span
               className={cn(
-                "min-w-0 flex-1 wrap-anywhere",
+                "whitespace-nowrap",
                 step.status === "completed"
                   ? "text-muted-foreground/60"
                   : step.status === "running"

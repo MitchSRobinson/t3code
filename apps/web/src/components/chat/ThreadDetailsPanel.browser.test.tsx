@@ -3,6 +3,8 @@ import {
   AuthSourceControlWriteScope,
   EnvironmentId,
   ProjectId,
+  ProviderDriverKind,
+  ProviderInstanceId,
   ThreadId,
   type AuthSessionState,
   type ScopedThreadRef,
@@ -14,7 +16,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 const decodeIssueLink = Schema.decodeUnknownSync(ThreadIssueLink);
 const SCRATCH_ROOT = "/home/user/.t3/scratch";
@@ -29,47 +31,6 @@ const state = vi.hoisted(() => ({
   statusAtom: null as unknown,
   refsAtom: null as unknown,
 }));
-
-// The read of t3.json is a cache: a re-read is the only way to see what is on disk now.
-const t3File = vi.hoisted(() => ({
-  disk: "",
-  cached: "",
-  listeners: new Set<() => void>(),
-}));
-
-vi.mock(import("~/components/files/projectFilesQueryState"), async (importOriginal) => {
-  const actual = await importOriginal();
-  const { useSyncExternalStore } = await import("react");
-  return {
-    ...actual,
-    useProjectFileQuery: ((_environmentId: unknown, _cwd: string, relativePath: string | null) => {
-      const contents = useSyncExternalStore(
-        (listener) => {
-          t3File.listeners.add(listener);
-          return () => t3File.listeners.delete(listener);
-        },
-        () => t3File.cached,
-      );
-      const refresh = () => {
-        t3File.cached = t3File.disk;
-        for (const listener of t3File.listeners) listener();
-      };
-      const data =
-        relativePath === "t3.json" && contents !== ""
-          ? { relativePath, contents, byteLength: contents.length, truncated: false }
-          : null;
-      return {
-        data,
-        error: null,
-        isPending: false,
-        readError: null,
-        isNotFile: false,
-        isFile: data !== null,
-        refresh,
-      };
-    }) as never,
-  };
-});
 
 vi.mock(import("~/state/entities"), async (importOriginal) => {
   const threadShell = (ref: unknown) =>
@@ -175,11 +136,12 @@ vi.mock(import("~/state/vcs"), async (importOriginal) => {
   };
 });
 
+import { deriveLatestContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { render } from "../../../test/render";
+import { __setClientSettingsForTests, getClientSettings } from "../../hooks/useSettings";
+import type { ThreadDetailsUsageInput } from "./ThreadDetailsUsage";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
-import { useRightPanelStore } from "../../rightPanelStore";
-import { PopoverCreateHandle } from "../ui/popover";
-import { ThreadDetailsPanel } from "./ThreadDetailsPanel";
+import { ThreadStatusBar } from "./ThreadStatusBar";
 
 const threadRef: ScopedThreadRef = {
   environmentId: EnvironmentId.make("environment"),
@@ -236,15 +198,9 @@ function setup(input: {
         }),
       )
     : null;
-  useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", true);
-  const anchor = document.createElement("div");
-  document.body.append(anchor);
   return {
-    anchor: { current: anchor },
-    handle: PopoverCreateHandle(),
     [Symbol.dispose]: () => {
       if (input.draftId) useComposerDraftStore.getState().clearDraftThread(input.draftId);
-      anchor.remove();
     },
   };
 }
@@ -257,8 +213,7 @@ const machines = (["This Mac", "Server"] as const).map((label, index) => ({
   machine: "server" as const,
 }));
 
-function Panel({
-  fixture,
+function StatusBar({
   draftId,
   draftEnvMode,
   worktreePath,
@@ -266,9 +221,9 @@ function Panel({
   offersWorkspaceModes = false,
   forceNewWorktree = false,
   onMachines = false,
-  withScripts = false,
+  onOpenChanges = () => {},
+  usage,
 }: {
-  fixture: ReturnType<typeof setup>;
   draftId?: DraftId;
   /** Renders an unsent draft in this mode instead of a started thread. */
   draftEnvMode?: "local" | "worktree";
@@ -277,14 +232,18 @@ function Panel({
   offersWorkspaceModes?: boolean;
   forceNewWorktree?: boolean;
   onMachines?: boolean;
-  withScripts?: boolean;
+  onOpenChanges?: () => void;
+  usage?: ThreadDetailsUsageInput;
 }) {
   const noop = () => {};
-  const scriptResult = async () => ({ ok: true }) as never;
   return (
-    <ThreadDetailsPanel
-      anchor={fixture.anchor}
-      handle={fixture.handle}
+    <ThreadStatusBar
+      connected
+      working={0}
+      running={0}
+      onAgents={undefined}
+      onActivity={noop}
+      permissions={null}
       environmentId={threadRef.environmentId}
       threadId={threadRef.threadId}
       projectId={ProjectId.make("project")}
@@ -295,11 +254,9 @@ function Panel({
       }
       isServerThread={draftEnvMode === undefined}
       activeProjectName={state.workspaceRoot === SCRATCH_ROOT ? "No project" : "plain"}
-      activeProjectScripts={withScripts ? [] : undefined}
-      preferredScriptId={null}
       keybindings={[]}
       availableEditors={[]}
-      showOpenInPicker={false}
+      showOpenInPicker
       openInShortcutEnabled={false}
       gitCwd={state.folder}
       workspaceMutationId={null}
@@ -314,11 +271,16 @@ function Panel({
       startFromOrigin={false}
       onStartFromOriginChange={noop}
       onComposerFocusRequest={noop}
-      onRunProjectScript={noop}
-      onAddProjectScript={scriptResult}
-      onUpdateProjectScript={scriptResult}
-      onDeleteProjectScript={scriptResult}
-      usage={{} as never}
+      onOpenChanges={onOpenChanges}
+      usage={
+        usage ?? {
+          model: null,
+          providers: [],
+          providerInstanceId: null,
+          sources: [],
+          contextWindow: null,
+        }
+      }
       taskList={null}
     />
   );
@@ -327,7 +289,7 @@ function Panel({
 it("updates the draft base branch instead of checking out a previous worktree when forceNewWorktree is set", async () => {
   const worktreePath = "/work/repo/.t3/worktrees/prev";
   const draftId = DraftId.make("multi-model-draft");
-  using fixture = setup({
+  using _fixture = setup({
     workspaceRoot: "/work/repo",
     folder: worktreePath,
     hasServerThread: false,
@@ -353,8 +315,7 @@ it("updates the draft base branch instead of checking out a previous worktree wh
   });
 
   await using _screen = await render(
-    <Panel
-      fixture={fixture}
+    <StatusBar
       draftId={draftId}
       draftEnvMode="worktree"
       worktreePath={worktreePath}
@@ -366,6 +327,12 @@ it("updates the draft base branch instead of checking out a previous worktree wh
 
   const branchTrigger = page.getByRole("combobox", { name: /^Branch:/ });
   await expect.element(branchTrigger).toHaveAccessibleName("Branch: From t3/previous");
+  expect(branchTrigger.element().closest("[data-thread-status-bar]")).not.toBeNull();
+  await branchTrigger.click();
+  await expect.element(page.getByRole("option", { name: "feature", exact: true })).toBeVisible();
+  expect(document.querySelector("[data-thread-details-card]")).toBeNull();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(branchTrigger).toHaveAttribute("aria-expanded", "false");
   await branchTrigger.click();
   await page.getByRole("option", { name: "feature", exact: true }).click();
 
@@ -377,8 +344,68 @@ it("updates the draft base branch instead of checking out a previous worktree wh
   });
 });
 
-it("names the Changes row's line counts in words for screen readers", async () => {
-  using fixture = setup({
+it("keeps quota links and the current context reading in the bar as usage changes", async () => {
+  using _fixture = setup({ workspaceRoot: "/work/plain", folder: "/work/plain" });
+  const previous = getClientSettings();
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => __setClientSettingsForTests(previous));
+  __setClientSettingsForTests({
+    ...previous,
+    threadDetailsItems: { usage: true, context: true },
+    usageLimitsShowUsed: false,
+  });
+  const instanceId = ProviderInstanceId.make("codex");
+  const checkedAt = "2026-12-15T12:00:00.000Z";
+  const bar = (usedPercent: number) => (
+    <StatusBar
+      usage={{
+        providerInstanceId: instanceId,
+        model: null,
+        sources: [],
+        providers: [
+          {
+            instanceId,
+            driver: ProviderDriverKind.make("codex"),
+            enabled: true,
+            installed: true,
+            version: null,
+            status: "ready",
+            auth: { status: "authenticated" },
+            checkedAt,
+            models: [],
+            slashCommands: [],
+            skills: [],
+            usageLimits: {
+              checkedAt,
+              windows: [{ id: "weekly", kind: "weekly", label: "Weekly", usedPercent }],
+            },
+          },
+        ],
+        contextWindow: deriveLatestContextWindowSnapshot([], {
+          updatedAt: checkedAt,
+          usedTokens: usedPercent * 1000,
+          maxTokens: 100000,
+        }),
+      }}
+    />
+  );
+  await using screen = await render(bar(20));
+  const group = page
+    .getByRole("region", { name: "Usage limits" })
+    .getByRole("button", { name: /Codex/i });
+  await expect.element(group.getByText("80%")).toBeVisible();
+  await group.click();
+  const link = page.getByRole("link", { name: /Weekly: 80% left/ });
+  await expect.element(link).toHaveAttribute("href", "/usage");
+  expect(link.element().closest("[data-thread-status-bar]")).not.toBeNull();
+  await screen.rerender(bar(35));
+  await expect.element(page.getByRole("link", { name: /Weekly: 65% left/ })).toBeVisible();
+  await expect.element(page.getByLabelText("Context: 35% used")).toBeVisible();
+  await group.click();
+});
+
+it("shows only diff counts and opens the same diff without exposing action menus", async () => {
+  using _fixture = setup({
     workspaceRoot: "/work/repo",
     folder: "/work/repo",
     repo: {
@@ -388,14 +415,32 @@ it("names the Changes row's line counts in words for screen readers", async () =
     workingTree: { insertions: 84, deletions: 2 },
   });
 
-  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+  const openChanges = vi.fn();
+  await using screen = await render(<StatusBar isGitRepo onOpenChanges={openChanges} />);
 
   const changes = page.getByRole("button", { name: /^Changes/ });
   await expect.element(changes).toHaveAccessibleName(/84 additions, 2 deletions/);
+  expect(changes.element().textContent).toBe("+84−2");
+  expect(changes.element().querySelector("svg")).toBeNull();
+  await changes.click();
+  expect(openChanges).toHaveBeenCalledExactlyOnceWith();
+
+  const bar = screen.getByRole("region", { name: "Thread details" });
+  await expect
+    .element(bar.getByRole("button", { name: /Commit|Git action options|Project actions/ }))
+    .not.toBeInTheDocument();
+  const editor = bar.getByRole("group", { name: "Open in editor" });
+  expect(editor.element().closest("[data-thread-details-block]")).toBeNull();
+  await bar.getByRole("button", { name: "Choose what to show" }).click();
+  await expect.element(page.getByRole("menuitemcheckbox", { name: "Changes" })).toBeVisible();
+  await expect
+    .element(page.getByRole("menuitemcheckbox", { name: /Git actions|Project scripts/ }))
+    .not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
 });
 
 it("lists a linked issue when the project root is not a repository", async () => {
-  using fixture = setup({
+  using _fixture = setup({
     workspaceRoot: "/work/plain",
     folder: "/work/plain",
     issues: [
@@ -414,9 +459,27 @@ it("lists a linked issue when the project root is not a repository", async () =>
     ],
   });
 
-  await using _screen = await render(<Panel fixture={fixture} />);
+  await using _screen = await render(<StatusBar />);
 
   await expect
     .element(page.getByRole("link", { name: "Issue PROJ-7: Linked from a plain folder" }))
     .toBeInTheDocument();
+});
+
+it("opens the machine and checkout directly in a draft", async () => {
+  using _fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    hasServerThread: false,
+  });
+  await using screen = await render(
+    <StatusBar draftEnvMode="local" onMachines offersWorkspaceModes />,
+  );
+  const bar = screen.getByRole("region", { name: "Thread details" });
+  await bar.getByRole("button", { name: "Run context: This Mac" }).click();
+  await expect.element(page.getByRole("menuitemradio", { name: /Server/ })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await bar.getByRole("button", { name: "Run context: Current checkout" }).click();
+  await expect.element(page.getByRole("menuitemradio", { name: /New worktree/ })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
 });

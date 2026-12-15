@@ -1,3 +1,6 @@
+import { useAtomValue } from "@effect/atom-react";
+import { shortcutLabelForCommand } from "../keybindings";
+import { primaryServerKeybindingsAtom } from "../state/server";
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import { ComposerContextLabel } from "./ComposerContextLabel";
@@ -75,6 +78,7 @@ import {
   useThreadDisplayedPullRequest,
 } from "./ThreadStatusIndicators";
 
+import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { ComboboxItem, ComboboxTrigger } from "./ui/combobox";
 import { ComposerControl } from "./chat/ComposerControl";
 import { MiddleTruncate } from "./ui/middle-truncate";
@@ -107,12 +111,11 @@ interface BranchToolbarBranchSelectorProps {
 
 const WORKTREE_CHANGE_BLOCKED_MESSAGE = msg("Stop the current turn to switch worktrees.");
 
-// Both branch pickers for a draft share the latest selection.
+// A draft pick can outlive its selector when the user hides the branch control.
 const latestDraftPicks = new Map<DraftId, { token: symbol; stop: () => void }>();
 
 // Picker checkouts by environment and checkout: null while in flight, then the branch it landed
-// on. Shared because a draft thread mounts two selectors on one checkout, and the switch's own
-// settle reloads refs for both.
+// on. Selectors sharing the checkout should skip the switch's own refresh.
 const pickerCheckouts = new Map<string, string | null>();
 const pickerCheckoutKey = (environmentId: string, cwd: string) => `${environmentId}\u0000${cwd}`;
 
@@ -134,6 +137,10 @@ export function BranchToolbarBranchSelector({
   onComposerFocusRequest,
 }: BranchToolbarBranchSelectorProps) {
   const gt = useGT();
+  const branchShortcut = shortcutLabelForCommand(
+    useAtomValue(primaryServerKeybindingsAtom),
+    "composer.branch",
+  );
   const messages = useMessages();
   const composerFloatingLayerProps = useComposerMenuProps();
   const canWriteSourceControl = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
@@ -478,6 +485,7 @@ export function BranchToolbarBranchSelector({
     });
   };
 
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const latestSelectionRef = useRef<symbol | null>(null);
   const beginBranchPick = () => {
     const token = Symbol();
@@ -488,7 +496,7 @@ export function BranchToolbarBranchSelector({
     const targetId = draftId ?? store.getDraftIdByRef(threadRef);
     if (!targetId) return () => latestSelectionRef.current === token;
     latestDraftPicks.get(targetId)?.stop();
-    // Watches the draft for the pick's own lifetime, not the selector's: closing Thread Details
+    // Watches the draft for the pick's own lifetime, not the selector's: hiding the branch
     // must not drop a checkout that lands later, but any workspace change in between must.
     let previous = store.getDraftThread(target);
     const stop = useComposerDraftStore.subscribe((state) => {
@@ -771,6 +779,8 @@ export function BranchToolbarBranchSelector({
       open: () => {
         if (isInitialBranchesLoadPending || isBranchActionPending || isBranchMenuOpen) return;
         closeOpenPopups();
+        triggerRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        triggerRef.current?.focus({ preventScroll: true });
         handleOpenChange(true);
       },
     }),
@@ -937,18 +947,12 @@ export function BranchToolbarBranchSelector({
       }
       popupProps={{
         align: displayMode === "panel" ? "start" : "end",
-        side: displayMode === "panel" ? "bottom" : "top",
-        className: cn("flex flex-col", displayMode === "panel" ? "w-(--anchor-width)" : "w-80"),
+        side: "top",
+        className: "flex w-80 max-w-[calc(100vw-1rem)] flex-col",
         ...(displayMode === "toolbar" ? composerFloatingLayerProps : {}),
       }}
     >
-      <div
-        className={cn(
-          "flex min-w-0",
-          displayMode === "panel" ? "w-full flex-col items-stretch" : "items-center gap-1",
-          className,
-        )}
-      >
+      <div className={cn("flex min-w-0", "items-center gap-1", className)}>
         {displayMode !== "panel" ? (
           <ThreadPullRequestBadgeControl
             render={<ComposerControl size="xs" />}
@@ -983,18 +987,27 @@ export function BranchToolbarBranchSelector({
           }}
           onContextMenu={(event) => handleBranchContextMenu(event, resolvedActiveBranch)}
         >
-          <ComboboxTrigger
+          <SharedTooltipTrigger
+            disabled={isBranchMenuOpen || isInitialBranchesLoadPending || isBranchActionPending}
+            label={branchShortcut ? `${triggerLabel} · ${branchShortcut}` : triggerLabel}
+            side="top"
             render={
-              displayMode === "panel" ? (
-                <ThreadDetailsControl part="select" />
-              ) : (
-                <ComposerControl size="xs" />
-              )
+              <ComboboxTrigger
+                ref={triggerRef}
+                render={
+                  displayMode === "panel" ? (
+                    <ThreadDetailsControl part="select" />
+                  ) : (
+                    <ComposerControl size="xs" />
+                  )
+                }
+                className="min-w-0 max-w-full active:scale-100 @max-[35rem]/status:max-w-32! @max-[23.5rem]/status:max-w-29!"
+                disabled={isInitialBranchesLoadPending || isBranchActionPending}
+                // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
+                data-workspace-focus-default={displayMode === "panel" ? "" : undefined}
+                aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
+              />
             }
-            className="min-w-0 max-w-full active:scale-100"
-            disabled={isInitialBranchesLoadPending || isBranchActionPending}
-            // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
-            aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
           >
             <GitBranchIcon
               className={cn(
@@ -1010,7 +1023,7 @@ export function BranchToolbarBranchSelector({
                 aria-hidden
               />
             </ComposerContextLabel>
-          </ComboboxTrigger>
+          </SharedTooltipTrigger>
         </span>
         {displayMode === "panel" ? (
           <ThreadDetailsThreadPrRows

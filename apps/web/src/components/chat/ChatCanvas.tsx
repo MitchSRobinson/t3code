@@ -12,7 +12,7 @@ export function ChatCanvas({
   store,
   preview,
   composerOverlayElement,
-  detailsCardTopInset = 0,
+  findBarOpen = false,
   rightPanelOpen,
   children,
   ...props
@@ -23,7 +23,7 @@ export function ChatCanvas({
   /** The thread's mini player while it renders on this canvas. */
   preview: ChatCanvasPreview | null;
   composerOverlayElement: HTMLElement | null;
-  detailsCardTopInset?: number;
+  findBarOpen?: boolean;
 }) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const widthProbeRef = useRef<HTMLDivElement | null>(null);
@@ -36,8 +36,9 @@ export function ChatCanvas({
     const probe = widthProbeRef.current;
     const htmlPreviewProbe = htmlPreviewWidthProbeRef.current;
     if (!element || !probe || !htmlPreviewProbe) return;
-    const findBar =
-      detailsCardTopInset > 0 ? element.querySelector<HTMLElement>("[data-thread-find-bar]") : null;
+    const findBar = findBarOpen
+      ? element.querySelector<HTMLElement>("[data-thread-find-bar]")
+      : null;
     const measure = () => {
       const width = element.clientWidth;
       const canvasBounds = element.getBoundingClientRect();
@@ -45,14 +46,13 @@ export function ChatCanvas({
       const styles = getComputedStyle(probe);
       store.getState().setMeasurements(
         {
-          findBar:
-            detailsCardTopInset > 0
-              ? {
-                  left: findBarBounds ? findBarBounds.left - canvasBounds.left : 0,
-                  right: findBarBounds ? findBarBounds.right - canvasBounds.left : 0,
-                  bottom: findBarBounds ? findBarBounds.bottom - canvasBounds.top : 0,
-                }
-              : null,
+          findBar: findBarOpen
+            ? {
+                left: findBarBounds ? findBarBounds.left - canvasBounds.left : 0,
+                right: findBarBounds ? findBarBounds.right - canvasBounds.left : 0,
+                bottom: findBarBounds ? findBarBounds.bottom - canvasBounds.top : 0,
+              }
+            : null,
           width,
           height: element.clientHeight,
           padding: Number.parseFloat(styles.paddingLeft),
@@ -73,7 +73,7 @@ export function ChatCanvas({
     if (composerOverlayElement) observed.push(composerOverlayElement);
     if (timelineElement) observed.push(timelineElement);
     return observeResize(observed, measure);
-  }, [store, composerOverlayElement, timelineElement, detailsCardTopInset, rightPanelOpen]);
+  }, [store, composerOverlayElement, timelineElement, findBarOpen, rightPanelOpen]);
   const model = resolveChatCanvasModel({
     measurements,
     preview,
@@ -83,7 +83,6 @@ export function ChatCanvas({
     lane: model.lane,
     layout: model.layout,
     previewKey: preview?.key ?? null,
-    detailsCardTopInset: model.detailsCardTopInset,
   };
   const { layout } = context;
   const frame = layout.overlapsChat ? layout.frame : null;

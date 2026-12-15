@@ -86,6 +86,11 @@ export function ThreadDetailsControl({
             tone === "destructive" &&
             "bg-destructive/10 hover:!bg-destructive/16 data-pressed:!bg-destructive/16 dark:hover:!bg-destructive/16 dark:data-pressed:!bg-destructive/16",
           className,
+          "in-data-thread-status-bar:h-6 in-data-thread-status-bar:min-h-0 in-data-thread-status-bar:w-auto in-data-thread-status-bar:max-w-64 in-data-thread-status-bar:items-center in-data-thread-status-bar:rounded in-data-thread-status-bar:py-0 in-data-thread-status-bar:text-2xs in-data-thread-status-bar:font-normal in-data-thread-status-bar:[&_svg]:size-3.5 in-data-thread-status-bar:pointer-coarse:after:min-h-0 in-data-thread-status-bar:pointer-coarse:after:min-w-0",
+          part === "secondary" &&
+            "in-data-thread-status-bar:w-5 in-data-thread-status-bar:pointer-coarse:w-6",
+          part === "icon" && "in-data-thread-status-bar:w-6",
+          part === "checks" && "in-data-thread-status-bar:ms-0",
         ),
       },
       props,

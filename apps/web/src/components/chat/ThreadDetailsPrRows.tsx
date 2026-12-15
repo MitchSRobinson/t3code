@@ -132,7 +132,7 @@ function ThreadDetailsPrRows({
         onToggle={() => setThreadDetailsExpanded(threadRef, "pullRequests", !expanded)}
       />
       {expanded ? (
-        <div data-thread-details-pr-list className="flex flex-col">
+        <div data-thread-details-pr-list className="flex items-center">
           {rest.map((link) => (
             <ThreadDetailsPrLinkRow
               key={threadPullRequestKeyOf(link)}

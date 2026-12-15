@@ -92,7 +92,6 @@ export function resolveChatCanvasModel({
 }) {
   const container = { width: measurements.width, height: measurements.height };
   const { findBar } = measurements;
-  const detailsCardTopInset = findBar?.bottom ?? 0;
   const lane = { padding: measurements.padding, minChatWidth: measurements.minChatWidth };
   const layout = resolveChatCanvasLayout({
     container,
@@ -108,6 +107,5 @@ export function resolveChatCanvasModel({
     container,
     lane,
     layout,
-    detailsCardTopInset,
   };
 }

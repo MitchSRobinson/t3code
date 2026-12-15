@@ -45,7 +45,6 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
-  THREAD_DETAILS_PANEL_LABEL_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./threadDetailsPanelStyles";
@@ -292,16 +291,11 @@ export const OpenInPicker = memo(function OpenInPicker({
           className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5"}
         />
       )}
-      <span
-        className={cn(
-          compact
-            ? "sr-only"
-            : "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-          isPanel && cn("not-sr-only ml-0 min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
-        )}
-      >
-        {primaryLabel}
-      </span>
+      {!isPanel && !compact ? (
+        <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
+          {primaryLabel}
+        </span>
+      ) : null}
     </ThreadDetailsControl>
   );
 
@@ -310,7 +304,7 @@ export const OpenInPicker = memo(function OpenInPicker({
       aria-label={gt`Open in editor`}
       role="group"
       {...(isPanel
-        ? { className: THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, ref: panelAnchorRef }
+        ? { className: cn(THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, "shrink-0"), ref: panelAnchorRef }
         : {})}
     >
       <SharedTooltipTrigger render={primaryControl} label={primaryControlLabel} />
@@ -349,8 +343,8 @@ export const OpenInPicker = memo(function OpenInPicker({
         </SharedTooltipTrigger>
         <MenuPopup
           align="end"
-          {...(isPanel ? { anchor: panelAnchorRef } : {})}
-          className={isPanel ? "w-(--anchor-width)" : undefined}
+          {...(isPanel ? { anchor: panelAnchorRef, side: "top" as const } : {})}
+          className={isPanel ? "w-[min(18rem,calc(100vw-1rem))]" : undefined}
         >
           {editorItems}
         </MenuPopup>

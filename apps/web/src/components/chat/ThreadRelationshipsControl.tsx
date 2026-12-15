@@ -144,12 +144,11 @@ function ThreadLineageRowList(props: {
   };
   return (
     <>
-      {/* ScrollArea's max-height viewport measures badly inside this scrolling panel. */}
       <ul
         ref={listRef}
         tabIndex={-1}
         aria-label={gt`Related threads`}
-        className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 has-data-workflow-expanded:max-h-[min(28rem,55dvh)]"
+        className="m-0 flex list-none items-center p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       >
         {props.children}
       </ul>
@@ -157,7 +156,7 @@ function ThreadLineageRowList(props: {
         <button
           type="button"
           onClick={showMore}
-          className={`flex h-8 w-full cursor-pointer items-center rounded-lg ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-sm font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`}
+          className={`flex h-6 cursor-pointer items-center rounded-lg ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-sm font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`}
         >
           <PlusIcon aria-hidden className="size-4 shrink-0" />
           <T>
@@ -199,7 +198,7 @@ function ThreadLineageGroup<Row extends LineageRow>(props: {
   }).length;
   if (props.rows.length === 0) return null;
   return (
-    <div>
+    <div className="flex items-center">
       {props.label ? (
         <ThreadDetailsControl
           aria-expanded={expanded}
@@ -291,7 +290,7 @@ function LineageSubagentTooltip({
 }: Omit<ComponentProps<typeof SubagentTooltipContent>, "provider"> & {
   readonly childRef: ScopedThreadRef;
 }) {
-  // Idle children may be omitted from the shell. Read their family only while the card is open.
+  // Idle children may be omitted from the shell. Read their family while the row is visible.
   const family = useEnvironmentQuery(
     props.origin === "app_owned" && props.childThread === undefined
       ? orchestrationEnvironment.threadFamily({
@@ -358,7 +357,7 @@ function RemoteSubagentRow(props: {
   const opener = useLinkedThreadOpener(props.parentRef, remoteChild, title);
   const trigger = useSideThreadTrigger();
   return (
-    <li className="group relative flex h-8 items-center rounded-lg">
+    <li className="group relative flex h-6 items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
           delay={200}
@@ -381,7 +380,7 @@ function RemoteSubagentRow(props: {
           />
           <span className="min-w-0 flex-1">
             <span
-              className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
+              className="block truncate text-left text-2xs font-medium leading-4 text-foreground/85"
               dir={textDirection(title)}
             >
               {title}
@@ -405,7 +404,7 @@ function RemoteSubagentRow(props: {
             </span>
           </span>
         </TooltipTrigger>
-        <TooltipPopup side="left">
+        <TooltipPopup side="top">
           <LineageTooltipContent
             title={title}
             hint={
@@ -469,7 +468,7 @@ function DelegatedFromRow(props: {
     });
   };
   return (
-    <li className="group relative flex h-8 items-center rounded-lg">
+    <li className="group relative flex h-6 items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
           delay={200}
@@ -493,7 +492,7 @@ function DelegatedFromRow(props: {
           />
           <span className="min-w-0 flex-1">
             <span
-              className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
+              className="block truncate text-left text-2xs font-medium leading-4 text-foreground/85"
               dir={textDirection(title)}
             >
               {title}
@@ -507,7 +506,7 @@ function DelegatedFromRow(props: {
             </span>
           ) : null}
         </TooltipTrigger>
-        <TooltipPopup side="left">
+        <TooltipPopup side="top">
           <LineageTooltipContent
             title={title}
             hint={
@@ -1014,7 +1013,7 @@ export function ThreadRelationshipsPanel(props: {
         />
         <span className="min-w-0 flex-1">
           <span
-            className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
+            className="block truncate text-left text-2xs font-medium leading-4 text-foreground/85"
             dir={textDirection(threadTitle)}
           >
             {threadTitle}
@@ -1060,7 +1059,7 @@ export function ThreadRelationshipsPanel(props: {
         >
           {relationshipContent}
         </TooltipTrigger>
-        <RelationshipPopup side="left">{relationshipTooltip}</RelationshipPopup>
+        <RelationshipPopup side="top">{relationshipTooltip}</RelationshipPopup>
       </Tooltip>
     );
     if (workflowGroup && agent) {
@@ -1084,7 +1083,7 @@ export function ThreadRelationshipsPanel(props: {
       );
     }
     return (
-      <li key={threadId} className="group relative flex h-8 items-center rounded-lg">
+      <li key={threadId} className="group relative flex h-6 items-center rounded-lg">
         {isMergeTarget ? (
           <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
             <Tooltip>
@@ -1102,7 +1101,7 @@ export function ThreadRelationshipsPanel(props: {
               >
                 {relationshipContent}
               </TooltipTrigger>
-              <RelationshipPopup side="left">{relationshipTooltip}</RelationshipPopup>
+              <RelationshipPopup side="top">{relationshipTooltip}</RelationshipPopup>
             </Tooltip>
             <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
             <SharedTooltipTrigger
@@ -1133,7 +1132,7 @@ export function ThreadRelationshipsPanel(props: {
                     ? gt`Merge this conversation back into ${{ parentTitle }}`
                     : gt`Merge this conversation back into its source`
               }
-              side="left"
+              side="top"
             />
             <span className="shrink-0 border border-transparent ps-1 pe-2.5 text-2xs font-medium text-muted-foreground">
               {threadRelationshipStatusLabel(rowStatus, m)}
@@ -1161,7 +1160,7 @@ export function ThreadRelationshipsPanel(props: {
                   <T>Stop subagent</T>
                 </>
               }
-              side="left"
+              side="top"
             >
               {stoppingId === threadId ? (
                 <Spinner aria-hidden size="xs" />
@@ -1221,7 +1220,7 @@ export function ThreadRelationshipsPanel(props: {
                       />
                     }
                     label={panelLabel}
-                    side="left"
+                    side="top"
                   >
                     <PanelRightIcon className="size-3.5" />
                   </SharedTooltipTrigger>

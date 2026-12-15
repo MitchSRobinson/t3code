@@ -1,4 +1,4 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
@@ -12,7 +12,6 @@ import {
   withPullRequestUrlHost,
   selectActiveRightPanel,
   selectActiveRightPanelSurface,
-  selectThreadPanelOpen,
   selectThreadRightPanelState,
   useRightPanelStore,
 } from "./rightPanelStore";
@@ -24,7 +23,6 @@ beforeEach(() => {
   useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({
     byThreadKey: {},
-    threadPanelVisibilityByThreadKey: {},
     terminalObservationsByThreadKey: {},
     userActionRevisionByThreadKey: {},
     closeRevisionByThreadKey: {},
@@ -367,19 +365,19 @@ describe("rightPanelStore", () => {
     expect(activePanel()).toBeNull();
   });
 
-  it("closes an open thread details popover when opening a thread tab while the panel is open", () => {
+  it("ignores retired details visibility while restoring and opening thread tabs", () => {
     const store = useRightPanelStore.getState();
-    const popoverOpen = () =>
-      selectThreadPanelOpen(
-        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
-        refA,
-        "popover",
-      );
     store.open(refA, "subagents");
-    store.setThreadPanelOpen(refA, "popover", true);
-    expect(popoverOpen()).toBe(true);
+    const byThreadKey = useRightPanelStore.getState().byThreadKey;
+    const restored = migratePersistedRightPanelState({
+      byThreadKey,
+      threadPanelVisibilityByThreadKey: {
+        [scopedThreadKey(refA)]: { inlineOpen: true, popoverOpen: true },
+      },
+    });
+    expect(restored).not.toHaveProperty("threadPanelVisibilityByThreadKey");
+    useRightPanelStore.setState(restored);
     store.openThread(refA, ThreadId.make("child-1"));
-    expect(popoverOpen()).toBe(false);
     expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)?.id).toBe(
       "thread:child-1",
     );
