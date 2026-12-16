@@ -46,6 +46,7 @@ import { groupBy } from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
+  NetworkIcon,
   ArrowRightIcon,
   BotIcon,
   ChevronDownIcon,
@@ -528,6 +529,7 @@ export function ThreadRelationshipsPanel(props: {
   readonly threadId: ThreadId;
   readonly showLineage: boolean;
   readonly showSideChats: boolean;
+  readonly children?: (lineage: ReactNode, sideChats: ReactNode) => ReactNode;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -792,7 +794,7 @@ export function ThreadRelationshipsPanel(props: {
   const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
 
   if (!lineageVisible && !sideChatsVisible) {
-    return null;
+    return props.children?.(null, null) ?? null;
   }
 
   // Idle children can be omitted from the shell; opening one loads its own detail.
@@ -1182,135 +1184,144 @@ export function ThreadRelationshipsPanel(props: {
     hasProjectionSubagents;
   const panelLabel = subagentsOpen ? gt`Close right panel` : gt`Open subagents in panel`;
 
-  return (
-    <TooltipProvider>
-      {lineageVisible ? (
-        <ThreadDetailsSection
-          headingId="thread-details-lineage-heading"
-          title={
-            runningCount > 0
-              ? gt`Lineage · ${{ runningCount }} running`
-              : gt({ context: "thread details section: parent and child agents" })`Lineage`
-          }
-          // A lone "Previous agents" row names itself; the heading returns for status or actions.
-          showHeading={
-            hasSubagents ||
-            runningCount > 0 ||
-            canDetach ||
-            related.length > 0 ||
-            active.length > 0 ||
-            remoteActive.length > 0 ||
-            delegatedFrom !== undefined
-          }
-          data-thread-relationships-panel
-          actions={
-            hasSubagents || canDetach ? (
-              <div className="flex items-center gap-0.5">
-                {hasSubagents ? (
-                  <SharedTooltipTrigger
-                    render={
-                      <ThreadDetailsControl
-                        size="icon-xs"
-                        variant="ghost"
-                        part="icon"
-                        data-lineage-subagents
-                        aria-label={panelLabel}
-                        aria-expanded={subagentsOpen}
-                        onClick={onToggleSubagents}
-                      />
-                    }
-                    label={panelLabel}
-                    side="top"
-                  >
-                    <PanelRightIcon className="size-3.5" />
-                  </SharedTooltipTrigger>
-                ) : null}
-                {canDetach ? (
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <ThreadDetailsControl
-                          size="icon-xs"
-                          variant="ghost"
-                          part="icon"
-                          aria-label={gt`More thread actions`}
-                          disabled={busyAction !== null}
-                        />
-                      }
-                    >
-                      <MoreHorizontalIcon className="size-3.5" />
-                    </MenuTrigger>
-                    <MenuPopup align="end" className="min-w-60 max-w-(--available-width)">
-                      <MenuItem onClick={() => void detach()}>
-                        <UnplugIcon className="size-3.5" />
-                        <T>Disconnect agent session</T>
-                      </MenuItem>
-                    </MenuPopup>
-                  </Menu>
-                ) : null}
-              </div>
-            ) : null
-          }
-        >
-          {delegatedFrom === undefined ? null : (
-            <ThreadLineageRowList hiddenCount={0} onShowMore={() => {}}>
-              <DelegatedFromRow
-                delegatedFrom={delegatedFrom}
-                fallbackLabel={currentThread?.linkOrigin?.label}
-                anyInstanceBadge={hasInstanceBadge(providerEntries)}
-              />
-            </ThreadLineageRowList>
-          )}
-          {groups.map((group) => (
-            <ThreadLineageGroup
-              key={`${threadScopeKey}:${group.id}`}
-              {...group}
-              onExpandedChange={
-                group.id === "previous"
-                  ? (expanded) => setExpandedPreviousKey(expanded ? threadScopeKey : null)
-                  : undefined
-              }
-            >
-              {(visibleRows) =>
-                visibleRows.map((row) =>
-                  "remote" in row ? (
-                    <RemoteSubagentRow
-                      key={row.remote.id}
-                      agent={row.remote}
-                      parentRef={ref}
-                      // Its provider instance belongs to the environment it runs in.
-                      provider={providersByEnvironment
-                        .get(row.remote.remoteChild.environmentId)
-                        ?.find((entry) => entry.instanceId === row.remote.providerInstanceId)}
-                      anyInstanceBadge={hasInstanceBadge(providerEntries)}
+  const lineageSection = lineageVisible ? (
+    <ThreadDetailsSection
+      headingId="thread-details-lineage-heading"
+      shortIcon={NetworkIcon}
+      title={
+        runningCount > 0
+          ? gt`Lineage · ${{ runningCount }} running`
+          : gt({ context: "thread details section: parent and child agents" })`Lineage`
+      }
+      // A lone "Previous agents" row names itself; the heading returns for status or actions.
+      showHeading={
+        hasSubagents ||
+        runningCount > 0 ||
+        canDetach ||
+        related.length > 0 ||
+        active.length > 0 ||
+        remoteActive.length > 0 ||
+        delegatedFrom !== undefined
+      }
+      data-thread-relationships-panel
+      actions={
+        hasSubagents || canDetach ? (
+          <div className="flex items-center gap-0.5">
+            {hasSubagents ? (
+              <SharedTooltipTrigger
+                render={
+                  <ThreadDetailsControl
+                    size="icon-xs"
+                    variant="ghost"
+                    part="icon"
+                    data-lineage-subagents
+                    aria-label={panelLabel}
+                    aria-expanded={subagentsOpen}
+                    onClick={onToggleSubagents}
+                  />
+                }
+                label={panelLabel}
+                side="top"
+              >
+                <PanelRightIcon className="size-3.5" />
+              </SharedTooltipTrigger>
+            ) : null}
+            {canDetach ? (
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <ThreadDetailsControl
+                      size="icon-xs"
+                      variant="ghost"
+                      part="icon"
+                      aria-label={gt`More thread actions`}
+                      disabled={busyAction !== null}
                     />
-                  ) : (
-                    renderRelationshipRow(row)
-                  ),
-                )
-              }
-            </ThreadLineageGroup>
-          ))}
-        </ThreadDetailsSection>
-      ) : null}
-      {sideChatsVisible ? (
-        <ThreadDetailsSection
-          headingId="thread-details-side-chats-heading"
-          title={
-            runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
+                  }
+                >
+                  <MoreHorizontalIcon className="size-3.5" />
+                </MenuTrigger>
+                <MenuPopup align="end" className="min-w-60 max-w-(--available-width)">
+                  <MenuItem onClick={() => void detach()}>
+                    <UnplugIcon className="size-3.5" />
+                    <T>Disconnect agent session</T>
+                  </MenuItem>
+                </MenuPopup>
+              </Menu>
+            ) : null}
+          </div>
+        ) : null
+      }
+    >
+      {delegatedFrom === undefined ? null : (
+        <ThreadLineageRowList hiddenCount={0} onShowMore={() => {}}>
+          <DelegatedFromRow
+            delegatedFrom={delegatedFrom}
+            fallbackLabel={currentThread?.linkOrigin?.label}
+            anyInstanceBadge={hasInstanceBadge(providerEntries)}
+          />
+        </ThreadLineageRowList>
+      )}
+      {groups.map((group) => (
+        <ThreadLineageGroup
+          key={`${threadScopeKey}:${group.id}`}
+          {...group}
+          onExpandedChange={
+            group.id === "previous"
+              ? (expanded) => setExpandedPreviousKey(expanded ? threadScopeKey : null)
+              : undefined
           }
-          data-thread-side-chats-panel
         >
-          <ThreadLineageGroup
-            key={`${scopedThreadKey(ref)}:side-chats`}
-            label={null}
-            rows={sideChats}
-            expanded
-          >
-            {(visibleRows) => visibleRows.map(renderRelationshipRow)}
-          </ThreadLineageGroup>
-        </ThreadDetailsSection>
-      ) : null}
-    </TooltipProvider>
+          {(visibleRows) =>
+            visibleRows.map((row) =>
+              "remote" in row ? (
+                <RemoteSubagentRow
+                  key={row.remote.id}
+                  agent={row.remote}
+                  parentRef={ref}
+                  // Its provider instance belongs to the environment it runs in.
+                  provider={providersByEnvironment
+                    .get(row.remote.remoteChild.environmentId)
+                    ?.find((entry) => entry.instanceId === row.remote.providerInstanceId)}
+                  anyInstanceBadge={hasInstanceBadge(providerEntries)}
+                />
+              ) : (
+                renderRelationshipRow(row)
+              ),
+            )
+          }
+        </ThreadLineageGroup>
+      ))}
+    </ThreadDetailsSection>
+  ) : null;
+  const chatsSection = sideChatsVisible ? (
+    <ThreadDetailsSection
+      headingId="thread-details-side-chats-heading"
+      shortIcon={MessagesSquareIcon}
+      summary={sideChats.length}
+      title={
+        runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
+      }
+      data-thread-side-chats-panel
+    >
+      <ThreadLineageGroup
+        key={`${scopedThreadKey(ref)}:side-chats`}
+        label={null}
+        rows={sideChats}
+        expanded
+      >
+        {(visibleRows) => visibleRows.map(renderRelationshipRow)}
+      </ThreadLineageGroup>
+    </ThreadDetailsSection>
+  ) : null;
+  const lineage = lineageSection && <TooltipProvider>{lineageSection}</TooltipProvider>;
+  const chats = chatsSection && <TooltipProvider>{chatsSection}</TooltipProvider>;
+  return props.children ? (
+    props.children(lineage, chats)
+  ) : (
+    <>
+      {lineage}
+      {chats}
+    </>
   );
 }

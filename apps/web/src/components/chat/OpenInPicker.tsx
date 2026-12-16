@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./ShortStatusItem";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   AuthOrchestrationOperateScope,
@@ -96,6 +97,7 @@ export const OpenInPicker = memo(function OpenInPicker({
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const short = useShortStatusItem(true);
   const isPanel = displayMode === "panel";
   const ActionGroup = isPanel ? "div" : Group;
   const panelAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -291,6 +293,7 @@ export const OpenInPicker = memo(function OpenInPicker({
           className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5"}
         />
       )}
+      {isPanel && !short ? (primaryOption?.label ?? primaryLabel) : null}
       {!isPanel && !compact ? (
         <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
           {primaryLabel}

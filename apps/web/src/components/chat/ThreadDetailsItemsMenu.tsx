@@ -6,25 +6,22 @@ import {
 } from "../../hooks/useSettings";
 import { MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator } from "../ui/menu";
 import {
-  isDefaultThreadDetailsOrder,
-  isDefaultThreadDetailsVisibility,
-  resolveThreadDetailsOrder,
+  isDefaultStatusBar,
   resolveThreadDetailsVisibility,
   RESET_THREAD_DETAILS_ITEMS,
   setThreadDetailsItem,
   THREAD_DETAILS_ITEMS,
 } from "./threadDetailsItems";
 
-/** Menu body that shows and hides thread details items. The status bar and Settings share it. */
 export function ThreadDetailsItemsMenuItems() {
   const visibility = useClientSettings(resolveThreadDetailsVisibility);
-  const order = useClientSettings(resolveThreadDetailsOrder);
+  const isDefault = useClientSettings(isDefaultStatusBar);
   const m = useMessages();
   return (
     <>
       <MenuGroup>
         <MenuGroupLabel>
-          <T>Show in thread details</T>
+          <T>Show in status bar</T>
         </MenuGroupLabel>
         {THREAD_DETAILS_ITEMS.map((item) => (
           <MenuCheckboxItem
@@ -42,9 +39,7 @@ export function ThreadDetailsItemsMenuItems() {
       </MenuGroup>
       <MenuSeparator />
       <MenuItem
-        disabled={
-          isDefaultThreadDetailsVisibility(visibility) && isDefaultThreadDetailsOrder(order)
-        }
+        disabled={isDefault}
         onClick={() => updateClientSettings(RESET_THREAD_DETAILS_ITEMS)}
       >
         <T>Reset to default</T>

@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./chat/ShortStatusItem";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
@@ -303,14 +304,19 @@ const RunContextSelector = memo(function RunContextSelector({
     .filter(Boolean)
     .join(" · ");
   const workspaceIcon = <WorkspaceIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />;
+  const short = useShortStatusItem();
+  const machineIconClass = cn(
+    THREAD_DETAILS_PANEL_ICON_CLASS,
+    short && connection && (connected ? "text-success" : "text-warning"),
+  );
   const environmentIcon = (
     <span className="relative inline-flex shrink-0">
       {autoEnvironmentLabel ? (
-        <ScaleIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden="true" />
+        <ScaleIcon className={machineIconClass} aria-hidden="true" />
       ) : (
         <EnvironmentMachineIcon
           kind={activeEnvironment?.machine ?? "server"}
-          className={THREAD_DETAILS_PANEL_ICON_CLASS}
+          className={machineIconClass}
         />
       )}
       {badgeWorkspaceMode ? (
@@ -325,7 +331,13 @@ const RunContextSelector = memo(function RunContextSelector({
   const triggerContent = (
     <>
       {showEnvironmentIndicator ? environmentIcon : workspaceIcon}
-      <span className="min-w-0 @max-[35rem]/status:sr-only">
+      <span
+        className={cn(
+          "min-w-0",
+          short && "sr-only",
+          !showEnvironmentIndicator && "@max-[35rem]/status:sr-only",
+        )}
+      >
         <ComposerContextLabel displayMode="panel">
           {showEnvironmentIndicator ? (
             <span dir={textDirection(machineLabel)}>{machineLabel}</span>
@@ -336,7 +348,11 @@ const RunContextSelector = memo(function RunContextSelector({
       </span>
       {showEnvironmentIndicator && connection ? (
         <span
-          className={cn("size-1.5 shrink-0 rounded-full", connected ? "bg-success" : "bg-warning")}
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            short && "sr-only",
+            connected ? "bg-success" : "bg-warning",
+          )}
         >
           <span className="sr-only">{connection}</span>
         </span>
@@ -374,7 +390,7 @@ const RunContextSelector = memo(function RunContextSelector({
         label={hint}
         render={
           <MenuTrigger
-            render={<ThreadDetailsControl part="select" />}
+            render={<ThreadDetailsControl part={short ? "row" : "select"} />}
             onContextMenu={handleContextMenu}
             onMouseDownCapture={(event) => {
               if (event.button !== 0 || event.ctrlKey) event.stopPropagation();

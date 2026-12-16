@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./ShortStatusItem";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type EnvironmentId,
@@ -154,6 +155,7 @@ export function ThreadDetailsMachineLoad({
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
+  const short = useShortStatusItem();
   const hiddenThread = use(HiddenThreadContext);
   const documentVisible = useSyncExternalStore(
     subscribeDocumentVisibility,
@@ -192,9 +194,18 @@ export function ThreadDetailsMachineLoad({
     <Popover>
       <SharedTooltipTrigger
         label={label}
-        render={<PopoverTrigger render={<ThreadDetailsControl part="icon" aria-label={label} />} />}
+        render={
+          <PopoverTrigger
+            render={<ThreadDetailsControl part={short ? "icon" : "row"} aria-label={label} />}
+          />
+        }
       >
         <CpuIcon aria-hidden />
+        {short
+          ? null
+          : snapshot.cpuUtilization === null
+            ? gt`Unavailable`
+            : `${percentOf(snapshot.cpuUtilization)}%`}
       </SharedTooltipTrigger>
       <PopoverPopup side="top" align="end" width="md" padding="compact" aria-label={label}>
         <div className="grid grid-cols-[fit-content(28%)_minmax(2rem,1fr)_max-content] gap-x-2 gap-y-1 text-xs">

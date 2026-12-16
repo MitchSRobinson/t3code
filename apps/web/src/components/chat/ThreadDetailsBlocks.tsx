@@ -16,16 +16,18 @@ import { memo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePortalContainer } from "../ui/portal-container";
 
-import { updateClientSettings } from "../../hooks/useSettings";
+import { ShortStatusItem } from "./ShortStatusItem";
+import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
 import {
   moveThreadDetailsBlock,
-  THREAD_DETAILS_BLOCKS,
+  THREAD_DETAILS_ITEMS,
   type ThreadDetailsBlockId,
+  isShortStatusItem,
 } from "./threadDetailsItems";
 
-type Block = (typeof THREAD_DETAILS_BLOCKS)[number];
+type Block = (typeof THREAD_DETAILS_ITEMS)[number];
 
 // A new items array re-renders every grip through the sortable context, and the bar renders
 // often, so each list of ids is reused while it stays the same.
@@ -42,7 +44,7 @@ function sameIdsAsBefore(ids: string[]) {
 /** Renders the status items in their saved order. */
 export function ThreadDetailsBlocks(props: {
   readonly order: ReadonlyArray<ThreadDetailsBlockId>;
-  readonly blocks: Readonly<Record<ThreadDetailsBlockId, ReactNode>>;
+  readonly blocks: Readonly<Record<Block["id"], ReactNode>>;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -54,9 +56,10 @@ export function ThreadDetailsBlocks(props: {
   const listRef = useRef<HTMLDivElement>(null);
   const [hiddenWhileDragging, setHiddenWhileDragging] = useState<ReadonlySet<string>>(new Set());
   const [dragged, setDragged] = useState<Block | null>(null);
+  const short = useClientSettings((settings) => settings.threadDetailsShort);
   const shown = props.order
-    .filter((id) => props.blocks[id] !== null)
-    .map((id) => THREAD_DETAILS_BLOCKS.find((block) => block.id === id)!);
+    .filter((id) => id !== "spacer" && props.blocks[id] !== null)
+    .map((id) => THREAD_DETAILS_ITEMS.find((block) => block.id === id)!);
   // A block that renders nothing is hidden by CSS. Left in the list, its zero-size box throws
   // its neighbors' drag offsets off the bar, so a drag skips it. Content can come and go mid-drag.
   const syncHiddenBlocks = () => {
@@ -86,7 +89,7 @@ export function ThreadDetailsBlocks(props: {
     shown.map((block) => block.id).filter((id) => !hiddenWhileDragging.has(id)),
   );
   const blockName = (id: string | number) => {
-    const block = THREAD_DETAILS_BLOCKS.find((candidate) => candidate.id === id);
+    const block = THREAD_DETAILS_ITEMS.find((candidate) => candidate.id === id);
     return block ? m(block.label) : String(id);
   };
 
@@ -118,7 +121,7 @@ export function ThreadDetailsBlocks(props: {
       modifiers={[restrictToHorizontalAxis, restrictToFirstScrollableAncestor]}
       onDragStart={(event) => {
         syncHiddenBlocks();
-        setDragged(THREAD_DETAILS_BLOCKS.find((block) => block.id === event.active.id) ?? null);
+        setDragged(THREAD_DETAILS_ITEMS.find((block) => block.id === event.active.id) ?? null);
       }}
       onDragMove={syncHiddenBlocks}
       onDragEnd={handleDragEnd}
@@ -129,19 +132,25 @@ export function ThreadDetailsBlocks(props: {
     >
       <SortableContext items={sortableIds} strategy={() => null}>
         <div ref={listRef} className="contents">
-          {shown.map((block) => (
-            <div
-              key={block.id}
-              data-thread-details-block-id={block.id}
-              data-metric={["usage", "context", "machineLoad"].includes(block.id) || undefined}
-              className="group/block relative flex shrink-0 items-center ps-2 @max-[35rem]/status:ps-1 has-[>div:last-child:empty]:hidden has-[>button[data-dragging]]:opacity-40 pointer-coarse:ps-0 [&[data-metric]:has([data-thread-details-block]:not(:empty)):not([data-metric]:has([data-thread-details-block]:not(:empty))~*)]:ms-auto"
-            >
-              <BlockGrip block={block} disabled={hiddenWhileDragging.has(block.id)} />
-              <div className="flex items-center" data-thread-details-block>
-                {props.blocks[block.id]}
+          {props.order.map((id) => {
+            if (id === "spacer") return <div key={id} className="flex-1" aria-hidden />;
+            const block = shown.find((item) => item.id === id);
+            if (!block) return null;
+            return (
+              <div
+                key={block.id}
+                data-thread-details-block-id={block.id}
+                className="group/block relative flex shrink-0 items-center ps-2 @max-[35rem]/status:ps-1 has-[>div:last-child:empty]:hidden has-[>button[data-dragging]]:opacity-40 pointer-coarse:ps-0"
+              >
+                <BlockGrip block={block} disabled={hiddenWhileDragging.has(block.id)} />
+                <div className="flex items-center" data-thread-details-block>
+                  <ShortStatusItem value={isShortStatusItem(short, block.id)}>
+                    {props.blocks[block.id]}
+                  </ShortStatusItem>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </SortableContext>
       {createPortal(

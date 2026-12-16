@@ -15,7 +15,14 @@ import {
 import { isLoopbackHost } from "@t3tools/shared/preview";
 import { useMessages, T, useGT, Var } from "gt-react";
 
-import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import {
+  ServerIcon,
+  CableIcon,
+  GlobeIcon,
+  SquareIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+} from "lucide-react";
 import { type MouseEvent, useState } from "react";
 
 import {
@@ -179,6 +186,8 @@ function ThreadServersList(props: ThreadServersPanelProps) {
   return (
     <ThreadDetailsSection
       headingId="thread-details-servers-heading"
+      shortIcon={ServerIcon}
+      summary={servers.length}
       title={gt({ context: "thread details section: running dev servers" })`Servers`}
     >
       <ul className="m-0 flex list-none items-center p-0">

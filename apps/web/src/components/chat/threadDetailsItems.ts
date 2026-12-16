@@ -6,14 +6,13 @@ import { msg } from "gt-react";
 export const THREAD_DETAILS_ITEMS = [
   { id: "environment", label: msg("Environment"), defaultVisible: true },
   { id: "workspace", label: msg("Local checkout or worktree"), defaultVisible: true },
-  { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
   { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
-  { id: "repositories", label: msg("Repositories"), defaultVisible: true },
   {
     id: "changes",
     label: msg({ context: "thread details item: version control changes" })`Changes`,
     defaultVisible: true,
   },
+  { id: "repositories", label: msg("Repositories"), defaultVisible: true },
   {
     id: "servers",
     label: msg({ context: "thread details item: running dev servers" })`Servers`,
@@ -27,31 +26,34 @@ export const THREAD_DETAILS_ITEMS = [
   },
   { id: "sideChats", label: msg("Side chats"), defaultVisible: true },
   { id: "tasks", label: msg("Agent tasks"), defaultVisible: false },
-  { id: "usage", label: msg("Usage limits"), defaultVisible: false },
   { id: "context", label: msg("Context window"), defaultVisible: true },
   {
     id: "machineLoad",
     label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
     defaultVisible: true,
   },
+  { id: "permissions", label: msg("Permissions"), defaultVisible: true },
+  { id: "working", label: msg("Working"), defaultVisible: true },
+  { id: "agents", label: msg("Agents"), defaultVisible: true },
+  { id: "running", label: msg("Running"), defaultVisible: true },
+  { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
 ] as const;
 
 export type ThreadDetailsItemId = (typeof THREAD_DETAILS_ITEMS)[number]["id"];
 export type ThreadDetailsVisibility = Readonly<Record<ThreadDetailsItemId, boolean>>;
 
 type ThreadDetailsItem = (typeof THREAD_DETAILS_ITEMS)[number];
-type ThreadDetailsItemSettings = Pick<
-  ClientSettings,
-  "threadDetailsItems" | "threadDetailsUsageEnabled"
->;
+type ThreadDetailsItemSettings = Pick<ClientSettings, "threadDetailsItems">;
 
 // Items split out of an older one start as that one was set, until changed here.
-const SPLIT_FROM = { repositories: "gitActions", workspace: "environment" } as const;
+const SPLIT_FROM = {
+  repositories: "gitActions",
+  workspace: "environment",
+  agents: "lineage",
+} as const;
 
-// People who turned on the retired Labs toggle keep Usage until they change them here.
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
-  if (item.id === "usage") return settings.threadDetailsUsageEnabled;
-  if (item.id === "repositories" || item.id === "workspace")
+  if (item.id === "repositories" || item.id === "workspace" || item.id === "agents")
     return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? true;
   return item.defaultVisible;
 }
@@ -82,35 +84,30 @@ export function setThreadDetailsItem(
     : next;
 }
 
-export function isDefaultThreadDetailsVisibility(visibility: ThreadDetailsVisibility) {
+function isDefaultThreadDetailsVisibility(visibility: ThreadDetailsVisibility) {
   return THREAD_DETAILS_ITEMS.every((item) => visibility[item.id] === item.defaultVisible);
 }
 
-// Ids are stored in client settings, so never rename one.
-export const THREAD_DETAILS_BLOCKS = [
-  { id: "environment", label: msg("Environment") },
-  { id: "workspace", label: msg("Local checkout or worktree") },
-  { id: "branch", label: msg("Branch and pull request") },
-  { id: "git", label: msg({ context: "thread details item: version control changes" })`Changes` },
-  { id: "repositories", label: msg("Repositories") },
-  {
-    id: "servers",
-    label: msg({ context: "thread details item: running dev servers" })`Servers`,
-  },
-  { id: "automations", label: msg("Automations") },
-  { id: "relationships", label: msg("Lineage and side chats") },
-  { id: "tasks", label: msg("Agent tasks") },
-  { id: "usage", label: msg("Usage limits") },
-  { id: "context", label: msg("Context window") },
-  {
-    id: "machineLoad",
-    label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
-  },
-] as const;
+export function isShortStatusItem(
+  short: ClientSettings["threadDetailsShort"],
+  id: ThreadDetailsItemId,
+) {
+  return short[id] ?? (id === "openIn" || id === "machineLoad" || id === "changes");
+}
 
-export type ThreadDetailsBlockId = (typeof THREAD_DETAILS_BLOCKS)[number]["id"];
+export function isDefaultStatusBar(settings: ClientSettings) {
+  return (
+    isDefaultThreadDetailsVisibility(resolveThreadDetailsVisibility(settings)) &&
+    isDefaultThreadDetailsOrder(resolveThreadDetailsOrder(settings)) &&
+    THREAD_DETAILS_ITEMS.every(
+      ({ id }) => isShortStatusItem(settings.threadDetailsShort, id) === isShortStatusItem({}, id),
+    )
+  );
+}
 
-const DEFAULT_BLOCK_ORDER = THREAD_DETAILS_BLOCKS.map((block) => block.id);
+export type ThreadDetailsBlockId = ThreadDetailsItemId | "spacer";
+const DEFAULT_BLOCK_ORDER: ThreadDetailsBlockId[] = THREAD_DETAILS_ITEMS.map((item) => item.id);
+DEFAULT_BLOCK_ORDER.splice(DEFAULT_BLOCK_ORDER.indexOf("context"), 0, "spacer");
 
 /** Saved order first; a block it never mentions, such as one added later, keeps its default neighbor. */
 export function resolveThreadDetailsOrder(
@@ -118,9 +115,11 @@ export function resolveThreadDetailsOrder(
 ): ReadonlyArray<ThreadDetailsBlockId> {
   const order = [
     ...new Set(
-      settings.threadDetailsOrder.filter((id): id is ThreadDetailsBlockId =>
-        DEFAULT_BLOCK_ORDER.includes(id as ThreadDetailsBlockId),
-      ),
+      settings.threadDetailsOrder
+        .map((id) => (id === "git" ? "changes" : id === "relationships" ? "lineage" : id))
+        .filter((id): id is ThreadDetailsBlockId =>
+          DEFAULT_BLOCK_ORDER.includes(id as ThreadDetailsBlockId),
+        ),
     ),
   ];
   DEFAULT_BLOCK_ORDER.forEach((id, index) => {
@@ -145,9 +144,8 @@ export function isDefaultThreadDetailsOrder(order: ReadonlyArray<ThreadDetailsBl
   return order.join() === DEFAULT_BLOCK_ORDER.join();
 }
 
-/** Also clears the retired Labs flag, so Usage returns to off. */
 export const RESET_THREAD_DETAILS_ITEMS = {
   threadDetailsItems: {},
   threadDetailsOrder: [],
-  threadDetailsUsageEnabled: false,
+  threadDetailsShort: {},
 } satisfies Partial<ClientSettings>;

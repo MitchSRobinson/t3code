@@ -419,11 +419,11 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "thread-details-items",
-    title: msg("Thread details"),
+    title: msg("Status bar"),
     to: "/settings/appearance",
     searchTerms: [
       msg(
-        "customize show hide panel card environment editor scripts branch pull request git changes servers automations lineage usage limits 5 hour weekly quota tokens context window",
+        "thread details customize short full permissions running working machine load agents side chats workspace repositories environment editor branch pull request git changes servers automations lineage tokens context window",
       ),
     ],
   },

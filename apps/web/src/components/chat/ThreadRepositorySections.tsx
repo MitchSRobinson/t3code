@@ -1,3 +1,4 @@
+import { StatusSummary } from "./ThreadDetailsSection";
 import {
   addableTaskFolderRepositories,
   pinnableThreadRepositories,
@@ -21,7 +22,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
+import { FoldersIcon, FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
 import { useMessages, msg, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 
@@ -279,9 +280,19 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
     />
   );
 
+  const canPick =
+    props.reachesTracked &&
+    canReadFiles &&
+    (taskFolder === null || (props.isServerThread && canAddWorktree));
+  const explainEmpty = props.explainsEmpty && props.reachesTracked;
+  if (!sections.visible.length && !explainEmpty && !canPick) return null;
   return (
-    <>
-      {sections.visible.length === 0 && props.explainsEmpty && props.reachesTracked ? (
+    <StatusSummary
+      icon={FoldersIcon}
+      title={gt`Repositories`}
+      summary={sections.visible.length + sections.hidden.length}
+    >
+      {sections.visible.length === 0 && explainEmpty ? (
         <p className="px-1.5 text-2xs text-muted-foreground">
           {taskFolder === null
             ? gt`Repositories appear here once this thread changes them.`
@@ -304,9 +315,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
           </span>
         </ThreadDetailsControl>
       ) : null}
-      {props.reachesTracked &&
-      canReadFiles &&
-      (taskFolder === null || (props.isServerThread && canAddWorktree)) ? (
+      {canPick ? (
         <Menu open={isPickerOpen} onOpenChange={setIsPickerOpen}>
           <MenuTrigger
             render={<ThreadDetailsControl size="sm" variant="ghost" part="row" tone="muted" />}
@@ -341,6 +350,6 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
           </MenuPopup>
         </Menu>
       ) : null}
-    </>
+    </StatusSummary>
   );
 }

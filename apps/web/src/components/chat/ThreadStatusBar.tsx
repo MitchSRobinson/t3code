@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./ShortStatusItem";
 import type {
   EditorId,
   EnvironmentId,
@@ -31,18 +32,15 @@ import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
-import {
-  ThreadDetailsContext,
-  ThreadDetailsUsage,
-  type ThreadDetailsUsageInput,
-} from "./ThreadDetailsUsage";
+import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import { ThreadDetailsContext } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
-  type ThreadDetailsBlockId,
+  type ThreadDetailsItemId,
 } from "./threadDetailsItems";
 import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -102,11 +100,11 @@ interface ThreadStatusBarProps {
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest: () => void;
   onOpenChanges: (repositoryPath?: string) => void;
-  usage: ThreadDetailsUsageInput;
+  contextWindow: ContextWindowSnapshot | null;
   taskList: TaskListPlan | null;
 }
 
-export function ThreadStatusBar(props: ThreadStatusBarProps) {
+export function ThreadStatusBar({ branchToolbarRef, ...props }: ThreadStatusBarProps) {
   const gt = useGT();
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
@@ -169,7 +167,7 @@ export function ThreadStatusBar(props: ThreadStatusBarProps) {
     // Without a branch selector, linked pull requests and issues still need somewhere to show.
     pullRequests: !(offersGit && folderIsRepo) && visible.branch,
     // A plain folder that tracks repositories is not asked to become one itself.
-    git:
+    changes:
       offersGit &&
       props.activeProjectName !== undefined &&
       (folderIsRepo ? visible.changes : !tracksFolders && taskFolder === null),
@@ -185,7 +183,8 @@ export function ThreadStatusBar(props: ThreadStatusBarProps) {
     // Workspace modes follow the composer's rule, not this folder's own status.
     showGitControls: props.offersWorkspaceModes,
   } satisfies ComponentProps<typeof BranchToolbar>;
-  const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
+
+  const blocks: Omit<Record<ThreadDetailsItemId, ReactNode>, "lineage" | "sideChats"> = {
     environment: show.environment ? (
       <BranchToolbar
         {...runContextProps}
@@ -198,7 +197,7 @@ export function ThreadStatusBar(props: ThreadStatusBarProps) {
       <BranchToolbar
         {...runContextProps}
         panelSection="workspace"
-        ref={show.branch ? undefined : props.branchToolbarRef}
+        ref={show.branch ? undefined : branchToolbarRef}
         showBranchControls={folderIsRepo}
         machineRowHidden={!show.environment}
       />
@@ -207,11 +206,7 @@ export function ThreadStatusBar(props: ThreadStatusBarProps) {
       show.branch || show.pullRequests ? (
         <>
           {show.branch ? (
-            <BranchToolbar
-              ref={props.branchToolbarRef}
-              panelSection="branch"
-              {...branchToolbarProps}
-            />
+            <BranchToolbar ref={branchToolbarRef} panelSection="branch" {...branchToolbarProps} />
           ) : null}
           {show.pullRequests ? (
             <>
@@ -225,8 +220,8 @@ export function ThreadStatusBar(props: ThreadStatusBarProps) {
           ) : null}
         </>
       ) : null,
-    git:
-      show.git && props.gitCwd ? (
+    changes:
+      show.changes && props.gitCwd ? (
         <GitActionsControl
           showActions={false}
           showChanges={visible.changes}
@@ -260,76 +255,99 @@ export function ThreadStatusBar(props: ThreadStatusBarProps) {
       !props.draftId && visible.automations ? (
         <ThreadAutomationsPanel environmentId={props.environmentId} threadId={props.threadId} />
       ) : null,
-    relationships:
-      !props.draftId && (visible.lineage || visible.sideChats) ? (
+    tasks: visible.tasks && props.taskList ? <ThreadDetailsTasks plan={props.taskList} /> : null,
+    context:
+      visible.context && props.contextWindow ? (
+        <ThreadDetailsContext usage={props.contextWindow} />
+      ) : null,
+    machineLoad: visible.machineLoad ? (
+      <ThreadDetailsMachineLoad environmentId={props.environmentId} />
+    ) : null,
+    openIn: show.openIn ? (
+      <OpenInPicker
+        keybindings={props.keybindings}
+        environmentId={props.environmentId}
+        availableEditors={props.availableEditors}
+        openInCwd={props.gitCwd}
+        enableShortcut={props.openInShortcutEnabled}
+        displayMode="panel"
+      />
+    ) : null,
+    permissions: visible.permissions ? props.permissions : null,
+    working:
+      visible.working && props.working > 0 ? (
+        <ActivityButton
+          label={gt`${{ count: props.working }} working`}
+          count={props.working}
+          onClick={props.onActivity}
+          icon={<LoaderIcon aria-hidden />}
+        />
+      ) : null,
+    running:
+      visible.running && props.running > 0 ? (
+        <ActivityButton
+          label={gt`${{ count: props.running }} running`}
+          count={props.running}
+          onClick={props.onActivity}
+          icon={<HammerIcon aria-hidden />}
+        />
+      ) : null,
+    agents:
+      visible.agents && props.onAgents ? (
+        <ActivityButton
+          label={gt`Agents`}
+          onClick={props.onAgents}
+          icon={<BotIcon aria-hidden />}
+        />
+      ) : null,
+  };
+  const renderBlocks = (lineage: ReactNode, sideChats: ReactNode) => (
+    <ThreadDetailsBlocks order={order} blocks={{ ...blocks, lineage, sideChats }} />
+  );
+  return (
+    <StatusViewport threadKey={`${props.environmentId}:${props.threadId}`}>
+      {!props.draftId && (visible.lineage || visible.sideChats) ? (
         <ThreadRelationshipsPanel
           environmentId={props.environmentId}
           threadId={props.threadId}
           showLineage={visible.lineage}
           showSideChats={visible.sideChats}
-        />
-      ) : null,
-    tasks: visible.tasks && props.taskList ? <ThreadDetailsTasks plan={props.taskList} /> : null,
-    usage: visible.usage ? (
-      <ThreadDetailsUsage {...props.usage} environmentId={props.environmentId} />
-    ) : null,
-    context:
-      visible.context && props.usage.contextWindow ? (
-        <ThreadDetailsContext usage={props.usage.contextWindow} />
-      ) : null,
-    machineLoad: visible.machineLoad ? (
-      <ThreadDetailsMachineLoad environmentId={props.environmentId} />
-    ) : null,
-  };
-  return (
-    <StatusViewport
-      threadKey={`${props.environmentId}:${props.threadId}`}
-      editor={
-        show.openIn ? (
-          <OpenInPicker
-            keybindings={props.keybindings}
-            environmentId={props.environmentId}
-            availableEditors={props.availableEditors}
-            openInCwd={props.gitCwd}
-            enableShortcut={props.openInShortcutEnabled}
-            displayMode="panel"
-          />
-        ) : null
-      }
-    >
-      <ThreadDetailsBlocks order={order} blocks={blocks} />
-      {props.permissions}
-      {props.working > 0 ? (
-        <ThreadDetailsControl onClick={props.onActivity}>
-          <LoaderIcon aria-hidden />
-          {gt`${{ count: props.working }} working`}
-        </ThreadDetailsControl>
-      ) : null}
-      {visible.lineage && props.onAgents ? (
-        <ThreadDetailsControl onClick={props.onAgents}>
-          <BotIcon aria-hidden />
-          {gt`Agents`}
-        </ThreadDetailsControl>
-      ) : null}
-      {props.running > 0 ? (
-        <ThreadDetailsControl onClick={props.onActivity}>
-          <HammerIcon aria-hidden />
-          {gt`${{ count: props.running }} running`}
-        </ThreadDetailsControl>
-      ) : null}
+        >
+          {renderBlocks}
+        </ThreadRelationshipsPanel>
+      ) : (
+        <ThreadDetailsBlocks order={order} blocks={{ ...blocks, lineage: null, sideChats: null }} />
+      )}
     </StatusViewport>
   );
 }
 
-function StatusViewport({
-  threadKey,
-  editor,
-  children,
+function ActivityButton({
+  label,
+  count,
+  icon,
+  onClick,
 }: {
-  threadKey: string;
-  editor: ReactNode;
-  children: ReactNode;
+  label: string;
+  count?: number;
+  icon: ReactNode;
+
+  onClick: () => void;
 }) {
+  const short = useShortStatusItem();
+  return (
+    <SharedTooltipTrigger
+      label={label}
+      disabled={!short}
+      render={<ThreadDetailsControl aria-label={label} onClick={onClick} />}
+    >
+      {icon}
+      {short ? count : label}
+    </SharedTooltipTrigger>
+  );
+}
+
+function StatusViewport({ threadKey, children }: { threadKey: string; children: ReactNode }) {
   const gt = useGT();
   const available = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -429,7 +447,6 @@ function StatusViewport({
           </div>
         ) : null}
       </div>
-      {editor}
       <Menu
         open={menuOpen}
         onOpenChange={(open) => {

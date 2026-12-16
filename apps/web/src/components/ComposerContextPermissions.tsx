@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./chat/ShortStatusItem";
 import type { EnvironmentId, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { use } from "react";
@@ -34,6 +35,7 @@ export function ComposerContextPermissions(props: {
   cwd: string | null;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
 }) {
+  const short = useShortStatusItem();
   const gt = useGT();
   const messages = useMessages();
   const shortcutLabel = shortcutLabelForCommand(
@@ -73,12 +75,13 @@ export function ComposerContextPermissions(props: {
         label={
           <>
             <T>Permissions</T>
+            {short ? ` · ${label}` : null}
             {shortcutLabel ? ` · ${shortcutLabel}` : null}
           </>
         }
       >
         <Icon aria-hidden="true" className="size-3" />
-        <ComposerContextLabel>{label}</ComposerContextLabel>
+        {short ? null : <ComposerContextLabel>{label}</ComposerContextLabel>}
       </SharedTooltipTrigger>
       <MenuPopup side="top" align="end" {...composerMenuProps}>
         <RuntimeModeLimitsTargetContext value={limitsFor}>

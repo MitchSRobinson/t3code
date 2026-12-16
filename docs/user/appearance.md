@@ -14,7 +14,7 @@ To replace the desktop interface with your own build or try live edits, see [Cus
 
 ## Thread status bar
 
-On web and desktop, use **Settings → Appearance → Thread details** to choose what appears in the bottom status bar. In Git projects, the branch and checkout controls are available there before and after your first message.
+On web and desktop, use **Settings → Appearance → Status bar → Customize** to configure the bottom status bar. Drag items to the left or right, or move them to Hidden. Open an item’s menu to choose Short or Full. The preview uses sample data so you can see items that only appear during certain tasks. In Git projects, the branch and checkout controls are available there before and after your first message.
 
 ## Math
 

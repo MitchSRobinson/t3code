@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./chat/ShortStatusItem";
 import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -136,6 +137,7 @@ export function BranchToolbarBranchSelector({
   onCheckoutPullRequestRequest,
   onComposerFocusRequest,
 }: BranchToolbarBranchSelectorProps) {
+  const short = useShortStatusItem();
   const gt = useGT();
   const branchShortcut = shortcutLabelForCommand(
     useAtomValue(primaryServerKeybindingsAtom),
@@ -996,7 +998,7 @@ export function BranchToolbarBranchSelector({
                 ref={triggerRef}
                 render={
                   displayMode === "panel" ? (
-                    <ThreadDetailsControl part="select" />
+                    <ThreadDetailsControl part={short ? "icon" : "select"} />
                   ) : (
                     <ComposerControl size="xs" />
                   )
@@ -1015,14 +1017,16 @@ export function BranchToolbarBranchSelector({
                 displayMode === "panel" && THREAD_DETAILS_PANEL_ICON_CLASS,
               )}
             />
-            <ComposerContextLabel displayMode={displayMode}>
-              <MiddleTruncate
-                value={triggerLabel}
-                variant="cap-aligned"
-                className="w-full"
-                aria-hidden
-              />
-            </ComposerContextLabel>
+            {short ? null : (
+              <ComposerContextLabel displayMode={displayMode}>
+                <MiddleTruncate
+                  value={triggerLabel}
+                  variant="cap-aligned"
+                  className="w-full"
+                  aria-hidden
+                />
+              </ComposerContextLabel>
+            )}
           </SharedTooltipTrigger>
         </span>
         {displayMode === "panel" ? (
@@ -1034,7 +1038,7 @@ export function BranchToolbarBranchSelector({
             onActed={() => branchStatusQuery.refresh()}
           />
         ) : null}
-        {displayMode === "panel" ? (
+        {displayMode === "panel" && !short ? (
           <ThreadDetailsIssueRows links={linkedIssues} threadRef={threadRef} />
         ) : null}
       </div>

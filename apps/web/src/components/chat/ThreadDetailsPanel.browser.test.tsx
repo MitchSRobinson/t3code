@@ -3,8 +3,6 @@ import {
   AuthSourceControlWriteScope,
   EnvironmentId,
   ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ThreadId,
   type AuthSessionState,
   type ScopedThreadRef,
@@ -139,7 +137,7 @@ vi.mock(import("~/state/vcs"), async (importOriginal) => {
 import { deriveLatestContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { render } from "../../../test/render";
 import { __setClientSettingsForTests, getClientSettings } from "../../hooks/useSettings";
-import type { ThreadDetailsUsageInput } from "./ThreadDetailsUsage";
+import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { ThreadStatusBar } from "./ThreadStatusBar";
 
@@ -222,7 +220,7 @@ function StatusBar({
   forceNewWorktree = false,
   onMachines = false,
   onOpenChanges = () => {},
-  usage,
+  contextWindow = null,
 }: {
   draftId?: DraftId;
   /** Renders an unsent draft in this mode instead of a started thread. */
@@ -233,7 +231,7 @@ function StatusBar({
   forceNewWorktree?: boolean;
   onMachines?: boolean;
   onOpenChanges?: () => void;
-  usage?: ThreadDetailsUsageInput;
+  contextWindow?: ContextWindowSnapshot | null;
 }) {
   const noop = () => {};
   return (
@@ -272,15 +270,7 @@ function StatusBar({
       onStartFromOriginChange={noop}
       onComposerFocusRequest={noop}
       onOpenChanges={onOpenChanges}
-      usage={
-        usage ?? {
-          model: null,
-          providers: [],
-          providerInstanceId: null,
-          sources: [],
-          contextWindow: null,
-        }
-      }
+      contextWindow={contextWindow}
       taskList={null}
     />
   );
@@ -354,39 +344,14 @@ it("keeps context in the bar without duplicating sidebar weekly usage", async ()
     threadDetailsItems: { usage: true, context: true },
     usageLimitsShowUsed: false,
   });
-  const instanceId = ProviderInstanceId.make("codex");
   const checkedAt = "2026-12-15T12:00:00.000Z";
   const bar = (usedPercent: number) => (
     <StatusBar
-      usage={{
-        providerInstanceId: instanceId,
-        model: null,
-        sources: [],
-        providers: [
-          {
-            instanceId,
-            driver: ProviderDriverKind.make("codex"),
-            enabled: true,
-            installed: true,
-            version: null,
-            status: "ready",
-            auth: { status: "authenticated" },
-            checkedAt,
-            models: [],
-            slashCommands: [],
-            skills: [],
-            usageLimits: {
-              checkedAt,
-              windows: [{ id: "weekly", kind: "weekly", label: "Weekly", usedPercent }],
-            },
-          },
-        ],
-        contextWindow: deriveLatestContextWindowSnapshot([], {
-          updatedAt: checkedAt,
-          usedTokens: usedPercent * 1000,
-          maxTokens: 100000,
-        }),
-      }}
+      contextWindow={deriveLatestContextWindowSnapshot([], {
+        updatedAt: checkedAt,
+        usedTokens: usedPercent * 1000,
+        maxTokens: 100000,
+      })}
     />
   );
   await using screen = await render(bar(20));
@@ -422,7 +387,12 @@ it("shows only diff counts and opens the same diff without exposing action menus
     .element(bar.getByRole("button", { name: /Commit|Git action options|Project actions/ }))
     .not.toBeInTheDocument();
   const editor = bar.getByRole("group", { name: "Open in editor" });
-  expect(editor.element().closest("[data-thread-details-block]")).toBeNull();
+  expect(
+    editor
+      .element()
+      .closest("[data-thread-details-block-id]")
+      ?.getAttribute("data-thread-details-block-id"),
+  ).toBe("openIn");
   await bar.getByRole("button", { name: "Choose what to show" }).click();
   await expect.element(page.getByRole("menuitemcheckbox", { name: "Changes" })).toBeVisible();
   await expect

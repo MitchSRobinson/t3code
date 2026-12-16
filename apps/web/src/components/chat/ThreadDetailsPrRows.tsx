@@ -1,4 +1,6 @@
-import { ThreadDetailsMoreButton } from "./ThreadDetailsControl";
+import { useShortStatusItem } from "./ShortStatusItem";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
 import type {
   EnvironmentId,
   ProjectId,
@@ -167,6 +169,7 @@ export function ThreadDetailsThreadPrRows({
   onActed?: () => void;
   composerTarget?: ComposerThreadTarget | undefined;
 }) {
+  const short = useShortStatusItem();
   const thread = useQuietThreadShell(threadRef);
   const displayed = useThreadDisplayedPullRequest(
     threadRef.environmentId,
@@ -190,6 +193,18 @@ export function ThreadDetailsThreadPrRows({
           parsed,
         ) ?? project);
   if (number === undefined || url === undefined) return null;
+  const label = `#${number}${pr?.title.trim() ? `: ${pr.title}` : ""}`;
+  if (short) {
+    const open = (event: ReactMouseEvent<HTMLElement>) => openPrLink(event, url);
+    return (
+      <SharedTooltipTrigger
+        label={label}
+        render={<ThreadDetailsControl aria-label={label} onClick={open} onAuxClick={open} />}
+      >
+        #{number}
+      </SharedTooltipTrigger>
+    );
+  }
   return (
     <ThreadDetailsPrRows
       threadRef={threadRef}
@@ -203,7 +218,7 @@ export function ThreadDetailsThreadPrRows({
       reference={currentLink}
       status={displayed.status}
       project={rowProject}
-      label={`#${number}${pr?.title.trim() ? `: ${pr.title}` : ""}`}
+      label={label}
       onOpen={(event) => openPrLink(event, url)}
       composerTarget={composerTarget}
       {...(onActed ? { onActed } : {})}

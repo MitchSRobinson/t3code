@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./chat/ShortStatusItem";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { mSource, msg, T, useGT, useMessages, Var, select } from "gt-react";
@@ -1132,6 +1133,7 @@ function CheckoutGitActionsControl({
       : gt`vs ${{ ref: resolvedChangesTotals.baseRef }}`
     : null;
 
+  const short = useShortStatusItem();
   const changesHeading = [gt`Changes`, changesBaseLabel].filter(Boolean).join(" · ");
   const changesLabel = [
     changesHeading,
@@ -1804,6 +1806,7 @@ function CheckoutGitActionsControl({
               />
             }
           >
+            {!short ? changesHeading : null}
             <span
               aria-hidden
               className="flex items-baseline gap-1 font-mono tabular-nums"
