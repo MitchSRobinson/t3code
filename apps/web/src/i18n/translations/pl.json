@@ -11516,6 +11516,7 @@
   "bc4f9e0dbf9ed78b": ["Odłożono z powrotem: ", ["item"], "."],
   "0e88ab9f5175886c": ["Upuszczono ", ["item"], " na ", ["target"], "."],
   "01c4c228140e4c4d": ["Przenieś: ", ["name"]],
+  "e2bacd6321b17abc": ["+ ", ["count"], " więcej"],
   "3ed9c97f8d57c3ee": "Szczegóły wątku",
   "43c5fbd02c6f330a": "Pokaż mniej",
   "28d123ab4d64cf98": [
@@ -12378,7 +12379,6 @@
   "6420d1b544e25bc0": "Zezwalaj na polecenia i edycje bez pytań.",
   "f3e628efe079a3fc": [["organization"], " ogranicza wątki do trybu ", ["mode"], "."],
   "d7cb45af5c78b157": "Lokalny checkout lub worktree",
-  "4a5b2fa42b4f00e5": "Gałąź i pull request",
   "aa3c0b142e86e0b7": "Zmiany",
   "89b47ad6c14843e3": "Serwery",
   "bc3eb65b3b8e1dd9": "Pochodzenie",
@@ -22701,6 +22701,7 @@
   "621bd3cfb98d4ac9": "czerwony zielony niebieski pomarańczowy dodania usunięcia zmiany liczby paleta daltonizm",
   "a85e5014889a9732": "szeroki pełna szerokość kolumnowy układ wiadomości composer monitor",
   "43641551d79f7e37": "szeroko pełna szerokość w linii strona renderowanie wykres kokpit artefakt wyśrodkowany",
+  "5537d4638dd7339f": "Linear",
   "169f26274eab37d4": "szczegóły wątku dostosuj skrót pełny uprawnienia działanie obciążenie agenci czaty obszar repozytoria środowisko edytor gałąź pull request git zmiany serwery automatyzacje powiązania tokeny kontekst",
   "b5c67211f1634ede": "dostosuj układ pasek boczny wątek wiersz karta linia gałąź worktree środowisko maszyna projekt pull request zgłoszenia terminale agenci ukryj przenieś",
   "a9c3ac6e1ee4a822": "wnioskowanie wysiłek myślenie słupki wykres słowo etykieta poziom composer",

@@ -4593,6 +4593,7 @@ export default function ChatView(props: ChatViewProps) {
               )
             }
             gitCwd={gitCwd}
+            threadBranch={activeThreadBranch}
             workspaceMutationId={workspaceRevision.revision}
             isGitRepo={isGitRepo}
             offersWorkspaceModes={workspaceModesOffered}

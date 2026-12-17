@@ -422,6 +422,8 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Status bar"),
     to: "/settings/appearance",
     searchTerms: [
+      msg("Linked issues"),
+      msg("Linear"),
       msg(
         "thread details customize short full permissions running working machine load agents side chats workspace repositories environment editor branch pull request git changes servers automations lineage tokens context window",
       ),

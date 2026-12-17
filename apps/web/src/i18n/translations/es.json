@@ -10504,6 +10504,7 @@
   "bc4f9e0dbf9ed78b": [["item"], " devuelto a su lugar."],
   "0e88ab9f5175886c": [["item"], " se soltó en ", ["target"], "."],
   "01c4c228140e4c4d": ["Mover ", ["name"]],
+  "e2bacd6321b17abc": ["+ ", ["count"], " más"],
   "3ed9c97f8d57c3ee": "Detalles del hilo",
   "43c5fbd02c6f330a": "Mostrar menos",
   "28d123ab4d64cf98": [
@@ -11334,7 +11335,6 @@
   "6420d1b544e25bc0": "Permite comandos y ediciones sin preguntar.",
   "f3e628efe079a3fc": [["organization"], " limita los hilos a ", ["mode"], "."],
   "d7cb45af5c78b157": "Checkout local o worktree",
-  "4a5b2fa42b4f00e5": "Rama y pull request",
   "aa3c0b142e86e0b7": "Cambios",
   "89b47ad6c14843e3": "Servidores",
   "bc3eb65b3b8e1dd9": "Linaje",
@@ -21140,6 +21140,7 @@
   "621bd3cfb98d4ac9": "rojo verde azul naranja adiciones eliminaciones cambios recuentos paleta daltonismo",
   "a85e5014889a9732": "ancho ancho completo columna diseño mensajes cuadro mensaje compositor monitor",
   "43641551d79f7e37": "ancho ancho completo en línea página renderizar gráfico panel artefacto centrado",
+  "5537d4638dd7339f": "Linear",
   "169f26274eab37d4": "detalles del hilo personalizar breve completo permisos ejecución carga agentes chats laterales espacio repositorios entorno editor rama solicitud cambios git servidores automatizaciones linaje tokens contexto",
   "b5c67211f1634ede": "personalizar diseño barra lateral hilo fila tarjeta línea rama worktree entorno máquina proyecto pull request incidencias terminales agentes ocultar mover",
   "a9c3ac6e1ee4a822": "esfuerzo de razonamiento pensamiento barras gráfico palabra etiqueta nivel cuadro mensaje compositor",

@@ -1,12 +1,15 @@
 import { useShortStatusItem } from "./ShortStatusItem";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
+import {
+  ThreadDetailsControl,
+  ThreadDetailsLinks,
+  ThreadDetailsLinksTrigger,
+} from "./ThreadDetailsControl";
 import type {
   EnvironmentId,
   ProjectId,
   ScopedThreadRef,
   ThreadPullRequestLink,
-  VcsStatusResult,
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import {
@@ -14,7 +17,7 @@ import {
   resolveThreadPullRequestChains,
   threadPullRequestKeyOf,
 } from "@t3tools/client-runtime/thread-pull-requests";
-import { useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent } from "react";
 
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -25,12 +28,15 @@ import {
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { useProjects, useQuietThreadShell } from "~/state/entities";
+import { useEnvironmentQuery } from "~/state/query";
+import { vcsEnvironment } from "~/state/vcs";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
+import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 
 import { useOpenPrLink } from "../../lib/openPullRequestLink";
 import {
+  resolveDisplayedThreadPr,
   useLinkedPullRequestStatus,
   prStatusIndicator,
   useThreadDisplayedPullRequest,
@@ -98,7 +104,8 @@ function ThreadDetailsPrRows({
   currentLink: ThreadPullRequestLink | null;
   onOpenLink: (event: ReactMouseEvent<HTMLElement>, url: string) => void;
 }) {
-  const expanded = useThreadDetailsExpanded(threadRef, "pullRequests");
+  const gt = useGT();
+  const short = useShortStatusItem();
   const watch = useAtomCommand(threadEnvironment.watchPullRequest, { reportFailure: true });
   const stopWatching = (link: ThreadPullRequestLink | null) =>
     link?.watch === undefined
@@ -114,42 +121,67 @@ function ThreadDetailsPrRows({
               watching: false,
             },
           });
-  const currentRow = <ThreadDetailsPrRow {...row} onStopWatching={stopWatching(currentLink)} />;
   const rest =
     currentLink === null
       ? []
       : pullRequestListLines(resolveThreadPullRequestChains(links))
           .map((line) => line.link)
           .filter((link) => threadPullRequestKeyOf(link) !== threadPullRequestKeyOf(currentLink));
-  if (rest.length === 0) return currentRow;
-
-  // Open, the toggle stays where it was pressed, above the rows it revealed, so it folds them
-  // without a scroll past the list.
+  const remaining = rest.length;
+  const Icon = row.status?.Icon ?? PullRequestGlyph.pullRequest;
+  const currentRow = short ? (
+    <SharedTooltipTrigger
+      label={row.label}
+      render={
+        <ThreadDetailsControl
+          aria-label={row.label}
+          {...(remaining > 0
+            ? { render: <ThreadDetailsLinksTrigger remaining={remaining} /> }
+            : { onClick: row.onOpen })}
+          onAuxClick={row.onOpen}
+        />
+      }
+    >
+      <Icon aria-hidden className={row.status?.colorClass} />#{row.number}
+    </SharedTooltipTrigger>
+  ) : (
+    <ThreadDetailsPrRow {...row} remaining={remaining} onStopWatching={stopWatching(currentLink)} />
+  );
+  if (remaining === 0) return currentRow;
   return (
-    <>
-      {currentRow}
-      <ThreadDetailsMoreButton
-        expanded={expanded}
-        remaining={rest.length}
-        onToggle={() => setThreadDetailsExpanded(threadRef, "pullRequests", !expanded)}
-      />
-      {expanded ? (
-        <div data-thread-details-pr-list className="flex items-center">
+    <ThreadDetailsLinks
+      key={`${threadRef.environmentId}:${threadRef.threadId}`}
+      title={gt`Pull requests`}
+      renderList={(close) => (
+        <>
+          <ThreadDetailsPrRow
+            {...row}
+            onStopWatching={stopWatching(currentLink)}
+            onOpen={(event) => {
+              row.onOpen(event);
+              close();
+            }}
+          />
           {rest.map((link) => (
             <ThreadDetailsPrLinkRow
               key={threadPullRequestKeyOf(link)}
               environmentId={row.environmentId}
               projectId={projectId}
               link={link}
-              onOpen={(event) => onOpenLink(event, link.url)}
+              onOpen={(event) => {
+                onOpenLink(event, link.url);
+                close();
+              }}
               onActed={row.onActed}
               onStopWatching={stopWatching(link)}
               composerTarget={row.composerTarget}
             />
           ))}
-        </div>
-      ) : null}
-    </>
+        </>
+      )}
+    >
+      {currentRow}
+    </ThreadDetailsLinks>
   );
 }
 
@@ -157,25 +189,32 @@ function ThreadDetailsPrRows({
 export function ThreadDetailsThreadPrRows({
   threadRef,
   project,
-  branchPr = null,
-  branchSourceControlProvider,
-  onActed,
+  gitCwd = null,
+  threadBranch = null,
   composerTarget,
 }: {
   threadRef: ScopedThreadRef;
   project: EnvironmentProject | null;
-  branchPr?: VcsStatusResult["pr"];
-  branchSourceControlProvider?: VcsStatusResult["sourceControlProvider"];
-  onActed?: () => void;
+  gitCwd?: string | null;
+  threadBranch?: string | null;
   composerTarget?: ComposerThreadTarget | undefined;
 }) {
-  const short = useShortStatusItem();
   const thread = useQuietThreadShell(threadRef);
+  const status = useEnvironmentQuery(
+    gitCwd === null
+      ? null
+      : vcsEnvironment.status({ environmentId: threadRef.environmentId, input: { cwd: gitCwd } }),
+  );
+  const branchPr = resolveDisplayedThreadPr({
+    threadBranch,
+    gitStatus: status.data,
+    pullRequests: thread?.pullRequests,
+  });
   const displayed = useThreadDisplayedPullRequest(
     threadRef.environmentId,
     thread,
     branchPr,
-    branchSourceControlProvider,
+    status.data?.sourceControlProvider,
   );
   const openPrLink = useOpenPrLink(threadRef);
   const { currentLink, pr, number, url } = displayed;
@@ -194,17 +233,6 @@ export function ThreadDetailsThreadPrRows({
         ) ?? project);
   if (number === undefined || url === undefined) return null;
   const label = `#${number}${pr?.title.trim() ? `: ${pr.title}` : ""}`;
-  if (short) {
-    const open = (event: ReactMouseEvent<HTMLElement>) => openPrLink(event, url);
-    return (
-      <SharedTooltipTrigger
-        label={label}
-        render={<ThreadDetailsControl aria-label={label} onClick={open} onAuxClick={open} />}
-      >
-        #{number}
-      </SharedTooltipTrigger>
-    );
-  }
   return (
     <ThreadDetailsPrRows
       threadRef={threadRef}
@@ -221,7 +249,7 @@ export function ThreadDetailsThreadPrRows({
       label={label}
       onOpen={(event) => openPrLink(event, url)}
       composerTarget={composerTarget}
-      {...(onActed ? { onActed } : {})}
+      {...(gitCwd !== null ? { onActed: () => status.refresh() } : {})}
     />
   );
 }

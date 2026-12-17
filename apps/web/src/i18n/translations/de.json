@@ -10620,6 +10620,7 @@
   "bc4f9e0dbf9ed78b": [["item"], " zurückgelegt."],
   "0e88ab9f5175886c": [["item"], " bei ", ["target"], " abgelegt."],
   "01c4c228140e4c4d": [["name"], " verschieben"],
+  "e2bacd6321b17abc": ["+ ", ["count"], " weitere"],
   "3ed9c97f8d57c3ee": "Thread-Details",
   "43c5fbd02c6f330a": "Weniger anzeigen",
   "28d123ab4d64cf98": [
@@ -11473,7 +11474,6 @@
   "6420d1b544e25bc0": "Befehle und Änderungen ohne Nachfrage erlauben.",
   "f3e628efe079a3fc": [["organization"], " beschränkt Threads auf ", ["mode"], "."],
   "d7cb45af5c78b157": "Lokaler Checkout oder Worktree",
-  "4a5b2fa42b4f00e5": "Branch und Pull Request",
   "aa3c0b142e86e0b7": "Änderungen",
   "89b47ad6c14843e3": "Server",
   "bc3eb65b3b8e1dd9": "Abstammung",
@@ -21233,6 +21233,7 @@
   "621bd3cfb98d4ac9": "rot grün blau orange hinzufügungen löschungen änderungen anzahl palette farbenblind",
   "a85e5014889a9732": "breit volle breite spalte layout nachrichten eingabefeld monitor",
   "43641551d79f7e37": "breit volle breite inline seite rendern diagramm dashboard artefakt zentriert",
+  "5537d4638dd7339f": "Linear",
   "169f26274eab37d4": "Thread-Details anpassen kurz vollständig Berechtigungen laufend Auslastung Agenten Nebenchats Arbeitsbereich Repositories Umgebung Editor Branch Pull Request Git Änderungen Server Automatisierungen Abstammung Tokens Kontextfenster",
   "b5c67211f1634ede": "anpassen layout seitenleiste thread zeile karte branch worktree umgebung rechner projekt pull request issues terminals agenten ausblenden verschieben",
   "a9c3ac6e1ee4a822": "reasoning aufwand denken balken grafik wort bezeichnung stufe eingabefeld",

@@ -8,7 +8,6 @@ import { useRightPanelStore } from "~/rightPanelStore";
 import { useQuietThreadShell, useServerConfigs } from "~/state/entities";
 import { useLinkedIssueDetail } from "~/state/issues";
 import { textDirection } from "~/textDirection";
-import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
 
 import {
   IssueGlyph,
@@ -24,7 +23,12 @@ import {
   PullRequestActorAvatar,
   PullRequestActorLabel,
 } from "../pullRequest/pullRequestPresentation";
-import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
+import { useShortStatusItem } from "./ShortStatusItem";
+import {
+  ThreadDetailsControl,
+  ThreadDetailsLinks,
+  ThreadDetailsLinksTrigger,
+} from "./ThreadDetailsControl";
 import { preloadIssueDetailPanel } from "./rightPanelSurfacePreload";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -32,19 +36,26 @@ function LinkedIssueRow({
   link,
   threadRef,
   compact,
+  remaining = 0,
   mountScope,
   onOpen,
 }: {
   link: ThreadIssueLink;
   threadRef: ScopedThreadRef;
   compact: boolean;
+  remaining?: number;
   mountScope: "thread-details" | "linked-items" | "sidebar-tooltip";
   onOpen: (() => void) | undefined;
 }) {
   const gt = useGT();
   const locale = useLocale();
   const configs = useServerConfigs();
-  const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
+  const short = useShortStatusItem() && compact;
+  const detail = useLinkedIssueDetail(
+    threadRef.environmentId,
+    short ? undefined : link,
+    mountScope,
+  );
   const trackerPresentation = issueTrackerPresentation(link.tracker);
   const state = detail === null ? null : issueStatePresentation(detail.state);
   const Icon = state?.Icon ?? IssueGlyph.issue;
@@ -59,12 +70,39 @@ function LinkedIssueRow({
     onClick: (event: MouseEvent<HTMLElement>) => {
       event.stopPropagation();
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (configs.get(threadRef.environmentId)?.environment.capabilities.issues !== true) return;
+      if (configs.get(threadRef.environmentId)?.environment.capabilities.issues !== true) {
+        if (mountScope === "thread-details") onOpen?.();
+        return;
+      }
       event.preventDefault();
       useRightPanelStore.getState().openIssue(threadRef, link);
       onOpen?.();
     },
   };
+  const trackerIcon = (
+    <trackerPresentation.Icon
+      role="img"
+      aria-label={trackerPresentation.providerName}
+      className="size-3 shrink-0"
+    />
+  );
+  const control =
+    remaining > 0 ? (
+      <ThreadDetailsControl
+        aria-label={anchorProps["aria-label"]}
+        render={<ThreadDetailsLinksTrigger remaining={remaining} />}
+      />
+    ) : (
+      <ThreadDetailsControl render={<a {...anchorProps} />} />
+    );
+  if (short) {
+    return (
+      <SharedTooltipTrigger label={title} render={control}>
+        {trackerIcon}
+        {link.displayKey}
+      </SharedTooltipTrigger>
+    );
+  }
   const glyph = (
     <Icon
       aria-hidden={state === null ? true : undefined}
@@ -126,13 +164,6 @@ function LinkedIssueRow({
         {comments}
       </>
     ) : null;
-  const trackerIcon = (
-    <trackerPresentation.Icon
-      role="img"
-      aria-label={trackerPresentation.providerName}
-      className="size-3 shrink-0"
-    />
-  );
   const lines = (
     <>
       {glyph}
@@ -154,31 +185,23 @@ function LinkedIssueRow({
     </>
   );
   return compact ? (
-    <div className="flex items-center">
-      <SharedTooltipTrigger
-        render={<ThreadDetailsControl part="title" render={<a {...anchorProps} />} />}
-        label={
-          <>
-            <div className="flex min-w-0 items-center gap-2">{lines}</div>
-          </>
-        }
-        align="start"
-        variant="glass"
-        className="w-80 max-w-[calc(100vw-2rem)]"
-      >
-        {glyph}
-        <span className="min-w-0 flex-1 truncate text-start" dir={textDirection(title)}>
-          {title}
-        </span>
-      </SharedTooltipTrigger>
-      <div className="flex h-5 min-w-0 items-center gap-1.5 pe-1.5 text-xs text-muted-foreground">
-        <span aria-hidden className="shrink-0 tabular-nums">
-          {link.displayKey}
-        </span>
-        {trackerIcon}
-        {status}
-      </div>
-    </div>
+    <SharedTooltipTrigger
+      render={control}
+      label={<div className="flex min-w-0 items-center gap-2">{lines}</div>}
+      align="start"
+      variant="glass"
+      className="w-80 max-w-[calc(100vw-2rem)]"
+    >
+      {glyph}
+      <span className="min-w-0 truncate text-start" dir={textDirection(title)}>
+        {title}
+      </span>
+      <span aria-hidden className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        {link.displayKey}
+      </span>
+      {trackerIcon}
+      {status}
+    </SharedTooltipTrigger>
   ) : (
     <a
       {...anchorProps}
@@ -205,33 +228,29 @@ export function ThreadDetailsIssueRows({
   mountScope?: "thread-details" | "linked-items" | "sidebar-tooltip";
   onOpen?: () => void;
 }) {
-  const expanded = useThreadDetailsExpanded(compact ? threadRef : null, "issues");
-  const row = (link: ThreadIssueLink) => (
+  const gt = useGT();
+  const row = (link: ThreadIssueLink, inline: boolean, close = onOpen) => (
     <LinkedIssueRow
       key={threadIssueKeyOf(link)}
       link={link}
       threadRef={threadRef}
-      compact={compact}
+      compact={inline}
+      remaining={inline ? links.length - 1 : 0}
       mountScope={mountScope}
-      onOpen={onOpen}
+      onOpen={close}
     />
   );
-  const [first, ...rest] = links;
-  if (first === undefined || !compact || rest.length === 0) return <>{links.map(row)}</>;
+  const first = links[0];
+  if (!compact || !first) return <>{links.map((link) => row(link, false))}</>;
+  if (links.length === 1) return row(first, true);
   return (
-    <>
-      {row(first)}
-      {expanded ? (
-        <div data-thread-details-issue-list className="flex items-center">
-          {rest.map(row)}
-        </div>
-      ) : null}
-      <ThreadDetailsMoreButton
-        expanded={expanded}
-        remaining={rest.length}
-        onToggle={() => setThreadDetailsExpanded(threadRef, "issues", !expanded)}
-      />
-    </>
+    <ThreadDetailsLinks
+      key={`${threadRef.environmentId}:${threadRef.threadId}`}
+      title={gt`Linked issues`}
+      renderList={(close) => links.map((link) => row(link, false, close))}
+    >
+      {row(first, true)}
+    </ThreadDetailsLinks>
   );
 }
 

@@ -10347,6 +10347,7 @@
   "bc4f9e0dbf9ed78b": ["Put ", ["item"], " back."],
   "0e88ab9f5175886c": ["Dropped ", ["item"], " at ", ["target"], "."],
   "01c4c228140e4c4d": ["Move ", ["name"]],
+  "e2bacd6321b17abc": ["+ ", ["count"], " more"],
   "3ed9c97f8d57c3ee": "Thread details",
   "43c5fbd02c6f330a": "Show less",
   "28d123ab4d64cf98": [
@@ -11173,7 +11174,6 @@
   "6420d1b544e25bc0": "Allow commands and edits without prompts.",
   "f3e628efe079a3fc": [["organization"], " limits threads to ", ["mode"], "."],
   "d7cb45af5c78b157": "Local checkout or worktree",
-  "4a5b2fa42b4f00e5": "Branch and pull request",
   "aa3c0b142e86e0b7": "Changes",
   "89b47ad6c14843e3": "Servers",
   "bc3eb65b3b8e1dd9": "Lineage",
@@ -20895,6 +20895,7 @@
   "621bd3cfb98d4ac9": "red green blue orange additions deletions changes counts palette colorblind",
   "a85e5014889a9732": "wide full width column layout messages composer monitor",
   "43641551d79f7e37": "wide full width inline page render chart dashboard artifact centered",
+  "5537d4638dd7339f": "Linear",
   "169f26274eab37d4": "thread details customize short full permissions running working machine load agents side chats workspace repositories environment editor branch pull request git changes servers automations lineage tokens context window",
   "b5c67211f1634ede": "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
   "a9c3ac6e1ee4a822": "reasoning effort thinking bars graph word label level composer",

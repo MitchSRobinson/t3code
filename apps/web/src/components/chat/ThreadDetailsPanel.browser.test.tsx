@@ -257,6 +257,7 @@ function StatusBar({
       showOpenInPicker
       openInShortcutEnabled={false}
       gitCwd={state.folder}
+      threadBranch={null}
       workspaceMutationId={null}
       isGitRepo={isGitRepo}
       offersWorkspaceModes={offersWorkspaceModes}

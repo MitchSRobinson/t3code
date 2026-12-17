@@ -10581,6 +10581,7 @@
   "bc4f9e0dbf9ed78b": [["item"], " remis à sa place."],
   "0e88ab9f5175886c": [["item"], " déposé sur ", ["target"], "."],
   "01c4c228140e4c4d": ["Déplacer ", ["name"]],
+  "e2bacd6321b17abc": ["+ ", ["count"], " de plus"],
   "3ed9c97f8d57c3ee": "Détails du fil",
   "43c5fbd02c6f330a": "Afficher moins",
   "28d123ab4d64cf98": [
@@ -11411,7 +11412,6 @@
   "6420d1b544e25bc0": "Autoriser les commandes et les modifications sans demander.",
   "f3e628efe079a3fc": [["organization"], " limite les fils au mode ", ["mode"], "."],
   "d7cb45af5c78b157": "Checkout local ou worktree",
-  "4a5b2fa42b4f00e5": "Branche et pull request",
   "aa3c0b142e86e0b7": "Modifications",
   "89b47ad6c14843e3": "Serveurs",
   "bc3eb65b3b8e1dd9": "Lignée",
@@ -21271,6 +21271,7 @@
   "621bd3cfb98d4ac9": "rouge vert bleu orange ajouts suppressions modifications compteurs palette daltonien",
   "a85e5014889a9732": "large pleine largeur colonne mise en page messages zone de saisie écran",
   "43641551d79f7e37": "large pleine largeur intégré page rendu graphique tableau de bord artefact centré",
+  "5537d4638dd7339f": "Linear",
   "169f26274eab37d4": "détails du fil personnaliser court complet autorisations activité charge agents discussions espace dépôts environnement éditeur branche pull request git modifications serveurs automatisations filiation jetons contexte",
   "b5c67211f1634ede": "personnaliser disposition barre latérale fil ligne carte branche worktree environnement machine projet pull request tickets terminaux agents masquer déplacer",
   "a9c3ac6e1ee4a822": "effort de raisonnement réflexion barres graphique mot libellé niveau zone de saisie",

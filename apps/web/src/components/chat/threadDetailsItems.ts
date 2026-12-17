@@ -6,7 +6,9 @@ import { msg } from "gt-react";
 export const THREAD_DETAILS_ITEMS = [
   { id: "environment", label: msg("Environment"), defaultVisible: true },
   { id: "workspace", label: msg("Local checkout or worktree"), defaultVisible: true },
-  { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
+  { id: "branch", label: msg("Branch"), defaultVisible: true },
+  { id: "pullRequests", label: msg("Pull requests"), defaultVisible: true },
+  { id: "issues", label: msg("Linked issues"), defaultVisible: true },
   {
     id: "changes",
     label: msg({ context: "thread details item: version control changes" })`Changes`,
@@ -46,16 +48,17 @@ type ThreadDetailsItem = (typeof THREAD_DETAILS_ITEMS)[number];
 type ThreadDetailsItemSettings = Pick<ClientSettings, "threadDetailsItems">;
 
 // Items split out of an older one start as that one was set, until changed here.
-const SPLIT_FROM = {
+const SPLIT_FROM: Partial<Record<ThreadDetailsItemId, string>> = {
   repositories: "gitActions",
   workspace: "environment",
   agents: "lineage",
-} as const;
+  pullRequests: "branch",
+  issues: "branch",
+};
 
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
-  if (item.id === "repositories" || item.id === "workspace" || item.id === "agents")
-    return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? true;
-  return item.defaultVisible;
+  const from = SPLIT_FROM[item.id];
+  return from ? (settings.threadDetailsItems[from] ?? item.defaultVisible) : item.defaultVisible;
 }
 
 export function resolveThreadDetailsVisibility(
@@ -75,13 +78,14 @@ export function setThreadDetailsItem(
   item: ThreadDetailsItem,
   visible: boolean,
 ): ClientSettings["threadDetailsItems"] {
-  const { [item.id]: _previous, ...rest } = settings.threadDetailsItems;
-  const next = visible === defaultVisible(item, settings) ? rest : { ...rest, [item.id]: visible };
+  const next = { ...settings.threadDetailsItems };
+  if (visible === defaultVisible(item, settings)) delete next[item.id];
+  else next[item.id] = visible;
   // Changing the older item would otherwise change the split one's default with it.
-  const split = Object.entries(SPLIT_FROM).find(([, from]) => from === item.id)?.[0];
-  return split !== undefined && rest[split] === undefined
-    ? { ...next, [split]: settings.threadDetailsItems[item.id] ?? true }
-    : next;
+  for (const [split, from] of Object.entries(SPLIT_FROM)) {
+    if (from === item.id) next[split] ??= settings.threadDetailsItems[item.id] ?? true;
+  }
+  return next;
 }
 
 function isDefaultThreadDetailsVisibility(visibility: ThreadDetailsVisibility) {
@@ -92,7 +96,23 @@ export function isShortStatusItem(
   short: ClientSettings["threadDetailsShort"],
   id: ThreadDetailsItemId,
 ) {
+  if (id === "pullRequests" || id === "issues") return short[id] ?? short.branch ?? false;
   return short[id] ?? (id === "openIn" || id === "machineLoad" || id === "changes");
+}
+
+export function setShortStatusItem(
+  short: ClientSettings["threadDetailsShort"],
+  id: ThreadDetailsItemId,
+  value: boolean,
+): ClientSettings["threadDetailsShort"] {
+  const next = { ...short };
+  delete next[id];
+  if (id === "branch") {
+    next.pullRequests ??= short.branch ?? false;
+    next.issues ??= short.branch ?? false;
+  }
+  if (value !== isShortStatusItem(next, id)) next[id] = value;
+  return next;
 }
 
 export function isDefaultStatusBar(settings: ClientSettings) {

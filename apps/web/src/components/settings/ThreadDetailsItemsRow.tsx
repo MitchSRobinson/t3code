@@ -28,6 +28,9 @@ import {
   useClientSettings,
 } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
+import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
+import { LinearIcon } from "../Icons";
+import { IssueGlyph } from "../issue/issuePresentation";
 import { ContextRing } from "../chat/ContextRing";
 import {
   isDefaultStatusBar,
@@ -37,6 +40,7 @@ import {
   resolveThreadDetailsVisibility,
   RESET_THREAD_DETAILS_ITEMS,
   setThreadDetailsItem,
+  setShortStatusItem,
   THREAD_DETAILS_ITEMS,
   type ThreadDetailsItemId,
 } from "../chat/threadDetailsItems";
@@ -51,6 +55,8 @@ const icons = {
   environment: LaptopIcon,
   workspace: FolderGitIcon,
   branch: GitBranchIcon,
+  pullRequests: PullRequestGlyph.pullRequest,
+  issues: IssueGlyph.issue,
   changes: FileDiffIcon,
   repositories: FoldersIcon,
   servers: ServerIcon,
@@ -140,10 +146,13 @@ function StatusBarEditor({
                 forms={forms}
                 label={formLabel}
                 onChange={(form) => {
-                  const next = { ...getClientSettings().threadDetailsShort };
-                  if ((form === "short") === isShortStatusItem({}, item.id)) delete next[item.id];
-                  else next[item.id] = form === "short";
-                  void updateClientSettings({ threadDetailsShort: next });
+                  void updateClientSettings({
+                    threadDetailsShort: setShortStatusItem(
+                      getClientSettings().threadDetailsShort,
+                      item.id,
+                      form === "short",
+                    ),
+                  });
                 }}
               />
             ),
@@ -198,6 +207,8 @@ function Sample({ id, short }: { id: ThreadDetailsItemId; short: boolean }) {
     environment: gt`Primary`,
     workspace: gt`Worktree`,
     branch: "feature/layout",
+    pullRequests: "#42",
+    issues: "T3-123",
     changes: gt`Changes` + " · " + gt`Uncommitted`,
     repositories: "api · main",
     servers: gt`Servers`,
@@ -213,6 +224,25 @@ function Sample({ id, short }: { id: ThreadDetailsItemId; short: boolean }) {
     running: gt`${{ count: 1 }} running`,
     openIn: "VS Code",
   };
+  if (id === "issues" || id === "pullRequests") {
+    const LinkIcon = short && id === "issues" ? LinearIcon : Icon;
+    return (
+      <span className="inline-flex items-center gap-1">
+        <LinkIcon className="size-3.5" />
+        {short ? (
+          labels[id]
+        ) : id === "issues" ? (
+          <>
+            {gt`Status bar`} {labels.issues}
+          </>
+        ) : (
+          <>
+            {labels.pullRequests} {gt`Thread details`}
+          </>
+        )}
+      </span>
+    );
+  }
   const counts: Partial<Record<ThreadDetailsItemId, number | string>> = {
     servers: 2,
     automations: 1,
@@ -248,7 +278,6 @@ function Sample({ id, short }: { id: ThreadDetailsItemId; short: boolean }) {
           {id === "environment" && !short ? (
             <span className="size-1.5 rounded-full bg-success" />
           ) : null}
-          {id === "branch" ? <span>#42</span> : null}
           {!short && id === "tasks" ? <span>3/5</span> : null}
           {!short && id === "servers" ? <span>:5173</span> : null}
           {id === "openIn" ? <ChevronDownIcon className="size-3" /> : null}

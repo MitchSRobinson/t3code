@@ -70,6 +70,8 @@ describe("thread details items", () => {
       "environment",
       "workspace",
       "branch",
+      "pullRequests",
+      "issues",
       "changes",
       "repositories",
       "servers",

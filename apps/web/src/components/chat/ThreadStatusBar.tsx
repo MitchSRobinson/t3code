@@ -82,6 +82,7 @@ interface ThreadStatusBarProps {
   showOpenInPicker: boolean;
   openInShortcutEnabled: boolean;
   gitCwd: string | null;
+  threadBranch: string | null;
   workspaceMutationId: string | null;
   isGitRepo: boolean;
   /** False when no worktree can come from this folder, so it offers no workspace modes. */
@@ -164,8 +165,6 @@ export function ThreadStatusBar({ branchToolbarRef, ...props }: ThreadStatusBarP
     workspace: visible.workspace,
     openIn: visible.openIn && props.showOpenInPicker,
     branch: offersGit && folderIsRepo && visible.branch,
-    // Without a branch selector, linked pull requests and issues still need somewhere to show.
-    pullRequests: !(offersGit && folderIsRepo) && visible.branch,
     // A plain folder that tracks repositories is not asked to become one itself.
     changes:
       offersGit &&
@@ -202,24 +201,19 @@ export function ThreadStatusBar({ branchToolbarRef, ...props }: ThreadStatusBarP
         machineRowHidden={!show.environment}
       />
     ) : null,
-    branch:
-      show.branch || show.pullRequests ? (
-        <>
-          {show.branch ? (
-            <BranchToolbar ref={branchToolbarRef} panelSection="branch" {...branchToolbarProps} />
-          ) : null}
-          {show.pullRequests ? (
-            <>
-              <ThreadDetailsThreadPrRows
-                threadRef={activeThreadRef}
-                project={project}
-                composerTarget={props.composerDraftTarget}
-              />
-              <ThreadDetailsThreadIssueRows threadRef={activeThreadRef} />
-            </>
-          ) : null}
-        </>
-      ) : null,
+    branch: show.branch ? (
+      <BranchToolbar ref={branchToolbarRef} panelSection="branch" {...branchToolbarProps} />
+    ) : null,
+    pullRequests: visible.pullRequests ? (
+      <ThreadDetailsThreadPrRows
+        threadRef={activeThreadRef}
+        project={project}
+        gitCwd={offersGit && folderIsRepo ? props.gitCwd : null}
+        threadBranch={props.threadBranch}
+        composerTarget={props.composerDraftTarget}
+      />
+    ) : null,
+    issues: visible.issues ? <ThreadDetailsThreadIssueRows threadRef={activeThreadRef} /> : null,
     changes:
       show.changes && props.gitCwd ? (
         <GitActionsControl
