@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./chat/ShortStatusItem";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { sourceControlInstallHintText } from "@t3tools/client-runtime/contract-labels";
 import { mSource, msg, T, useGT, useMessages, Var, select } from "gt-react";
@@ -36,7 +37,6 @@ import {
   ChevronDownIcon,
   CloudDownloadIcon,
   CloudUploadIcon,
-  FileDiffIcon,
   GitBranchPlusIcon,
   GitCommitIcon,
   InfoIcon,
@@ -158,7 +158,6 @@ export interface GitActionsBranchFollower {
 }
 
 interface GitActionsViewProps {
-  compact?: boolean;
   showActions?: boolean;
   showChanges?: boolean;
   onOpenChanges?: () => void;
@@ -991,6 +990,58 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
   );
 }
 
+function useThreadChangesTotals({
+  activeEnvironmentId,
+  gitCwd,
+  gitStatus,
+  changesBaseRef,
+  workspaceMutationId,
+  showChanges,
+}: {
+  activeEnvironmentId: ScopedThreadRef["environmentId"] | null;
+  gitCwd: string | null;
+  gitStatus: VcsStatusResult | null | undefined;
+  changesBaseRef: string | null;
+  workspaceMutationId: string | null;
+  showChanges: boolean;
+}) {
+  const messages = useMessages();
+  const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
+  const ignoreWhitespace =
+    useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
+  const { canReadFiles } = useFilesystemReadAccess(activeEnvironmentId, messages);
+  // Same input and workspace revision as the Diff panel's branch query, so both read one
+  // cached result, under the same status detail.
+  const changesStatusRevision = branchChangesStatusRevision(gitStatus) ?? null;
+  const changesPreview = useEnvironmentQuery(
+    showChanges &&
+      gitStatus?.isRepo &&
+      canReadFiles &&
+      changesStatusRevision !== null &&
+      activeEnvironmentId !== null &&
+      gitCwd !== null
+      ? revisionedQuery(
+          reviewEnvironment.diffPreview({
+            environmentId: activeEnvironmentId,
+            input: {
+              cwd: gitCwd,
+              ...(changesBaseRef ? { baseRef: changesBaseRef } : {}),
+              ignoreWhitespace,
+              metadataOnly: true,
+              sourceKind: "branch-range",
+            },
+          }),
+          workspaceMutationId,
+          { detail: changesStatusRevision },
+        )
+      : null,
+  );
+  return resolveChangesTotals(
+    gitStatus,
+    changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
+  );
+}
+
 // Local state belongs to one checkout; a new key drops it when the target changes.
 export const GitActionsControl = memo(function GitActionsControl(props: GitActionsControlProps) {
   const checkoutKey = JSON.stringify([
@@ -1008,7 +1059,6 @@ function CheckoutGitActionsControl({
   branchFollower,
   quietUntilWork = false,
   changesBaseRef = null,
-  compact = false,
   showActions = true,
   showChanges = true,
   onOpenChanges,
@@ -1067,40 +1117,14 @@ function CheckoutGitActionsControl({
   const isRepo = gitStatus?.isRepo ?? true;
   const hasPrimaryRemote = gitStatus?.hasPrimaryRemote ?? false;
   const gitStatusForActions = gitStatus;
-  const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
-  const ignoreWhitespace =
-    useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
-  const { canReadFiles } = useFilesystemReadAccess(activeEnvironmentId, messages);
-  // Same input and workspace revision as the Diff panel's branch query, so both read one
-  // cached result, under the same status detail.
-  const changesStatusRevision = branchChangesStatusRevision(gitStatusForActions) ?? null;
-  const changesPreview = useEnvironmentQuery(
-    showChanges &&
-      isRepo &&
-      canReadFiles &&
-      changesStatusRevision !== null &&
-      activeEnvironmentId !== null &&
-      gitCwd !== null
-      ? revisionedQuery(
-          reviewEnvironment.diffPreview({
-            environmentId: activeEnvironmentId,
-            input: {
-              cwd: gitCwd,
-              ...(changesBaseRef ? { baseRef: changesBaseRef } : {}),
-              ignoreWhitespace,
-              metadataOnly: true,
-              sourceKind: "branch-range",
-            },
-          }),
-          workspaceMutationId,
-          { detail: changesStatusRevision },
-        )
-      : null,
-  );
-  const resolvedChangesTotals = resolveChangesTotals(
-    gitStatusForActions,
-    changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
-  );
+  const resolvedChangesTotals = useThreadChangesTotals({
+    activeEnvironmentId,
+    gitCwd,
+    gitStatus,
+    changesBaseRef,
+    workspaceMutationId,
+    showChanges,
+  });
   const changesTotals = resolvedChangesTotals ?? { insertions: 0, deletions: 0 };
   const changesBreakdown = resolvedChangesTotals?.breakdown ?? null;
   const changesBaseLabel = resolvedChangesTotals
@@ -1108,6 +1132,15 @@ function CheckoutGitActionsControl({
       ? gt`Uncommitted`
       : gt`vs ${{ ref: resolvedChangesTotals.baseRef }}`
     : null;
+
+  const short = useShortStatusItem();
+  const changesHeading = [gt`Changes`, changesBaseLabel].filter(Boolean).join(" · ");
+  const changesLabel = [
+    changesHeading,
+    gt`${{ additions: changesTotals.insertions }} additions, ${{ deletions: changesTotals.deletions }} deletions`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const commitFilesStatusQuery = useEnvironmentQuery(
     isCommitDialogOpen && activeEnvironmentId !== null && gitCwd !== null
@@ -1615,7 +1648,7 @@ function CheckoutGitActionsControl({
 
   return (
     <>
-      {!showActions ? null : !isRepo ? (
+      {!isRepo ? (
         <ThreadDetailsControl
           size="xs"
           variant="ghost"
@@ -1629,7 +1662,7 @@ function CheckoutGitActionsControl({
             {initAction.isPending ? <T>Initializing...</T> : <T>Initialize Git</T>}
           </span>
         </ThreadDetailsControl>
-      ) : quietEmptyDraft || (compact && !gitActionProgress && !visibleInlineSuccess) ? null : (
+      ) : !showActions || quietEmptyDraft ? null : (
         <div
           role="group"
           aria-label={target ? gt`Git actions for ${{ name: target.name }}` : gt`Git actions`}
@@ -1639,6 +1672,7 @@ function CheckoutGitActionsControl({
           className={cn(
             "shrink-0",
             THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
+            "w-auto",
             gitActionProgress && "bg-black/[0.035] dark:bg-white/[0.055]",
           )}
         >
@@ -1677,14 +1711,7 @@ function CheckoutGitActionsControl({
                   SourceControlIcon={SourceControlIcon}
                   className={THREAD_DETAILS_PANEL_ICON_CLASS}
                 />
-                <span
-                  className={cn(
-                    "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-                    cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
-                  )}
-                >
-                  {quickAction.label}
-                </span>
+                <span className="sr-only">{quickAction.label}</span>
               </PopoverTrigger>
               <PopoverPopup tooltipStyle side="bottom" align="start">
                 {quickActionDisabledReason}
@@ -1710,14 +1737,7 @@ function CheckoutGitActionsControl({
                 SourceControlIcon={SourceControlIcon}
                 className={THREAD_DETAILS_PANEL_ICON_CLASS}
               />
-              <span
-                className={cn(
-                  "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-                  cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
-                )}
-              >
-                {quickAction.label}
-              </span>
+              <span className="sr-only">{quickAction.label}</span>
             </SharedTooltipTrigger>
           )}
           {!gitActionProgress ? (
@@ -1757,7 +1777,12 @@ function CheckoutGitActionsControl({
                     className={THREAD_DETAILS_PANEL_CHEVRON_CLASS}
                   />
                 </SharedTooltipTrigger>
-                <MenuPopup align="end" anchor={panelAnchorRef} className="w-(--anchor-width)">
+                <MenuPopup
+                  align="end"
+                  side="bottom"
+                  anchor={panelAnchorRef}
+                  className="w-[min(18rem,calc(100vw-1rem))]"
+                >
                   {gitItems}
                 </MenuPopup>
               </Menu>
@@ -1775,65 +1800,41 @@ function CheckoutGitActionsControl({
                 variant="ghost"
                 size="sm"
                 part="row"
+                aria-label={changesLabel}
                 disabled={!onOpenChanges}
                 onClick={onOpenChanges}
               />
             }
           >
-            <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-              <span className="shrink-0">
-                <T>Changes</T>
+            {!short ? changesHeading : null}
+            <span
+              aria-hidden
+              className="flex items-baseline gap-1 font-mono tabular-nums"
+              dir="ltr"
+            >
+              <span className="text-diff-addition-foreground">
+                +{formatDiffCount(changesTotals.insertions)}
               </span>
-              {changesBaseLabel ? (
-                <SharedTooltipTrigger
-                  render={
-                    <span className="pointer-events-auto min-w-0 truncate font-normal text-muted-foreground" />
-                  }
-                  label={changesBaseLabel}
-                  className="max-w-96 break-words"
-                >
-                  {changesBaseLabel}
-                </SharedTooltipTrigger>
-              ) : null}
-              <span
-                role="group"
-                aria-label={gt`${{ additions: changesTotals.insertions }} additions, ${{ deletions: changesTotals.deletions }} deletions`}
-                className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums"
-              >
-                <span
-                  aria-hidden="true"
-                  className={
-                    changesTotals.insertions
-                      ? "text-diff-addition-foreground"
-                      : "text-muted-foreground"
-                  }
-                >
-                  +{formatDiffCount(changesTotals.insertions)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={
-                    changesTotals.deletions
-                      ? "text-diff-deletion-foreground"
-                      : "text-muted-foreground"
-                  }
-                >
-                  -{formatDiffCount(changesTotals.deletions)}
-                </span>
+              <span className="text-diff-deletion-foreground">
+                −{formatDiffCount(changesTotals.deletions)}
               </span>
             </span>
           </TooltipTrigger>
-          {changesBreakdown && (changesTotals.insertions > 0 || changesTotals.deletions > 0) ? (
-            // Base UI fixes the popup width on open; remeasure when the breakdown changes.
-            <TooltipPopup key={JSON.stringify(changesBreakdown)} side="bottom">
-              <ChangeBreakdownGrid
-                breakdown={changesBreakdown}
-                total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
-                formatCount={formatDiffCount}
-              />
-            </TooltipPopup>
-          ) : null}
+          <TooltipPopup key={JSON.stringify(changesBreakdown)} side="top">
+            <div className="flex flex-col gap-1">
+              <span>{changesHeading}</span>
+              {changesBreakdown && (changesTotals.insertions > 0 || changesTotals.deletions > 0) ? (
+                <ChangeBreakdownGrid
+                  breakdown={changesBreakdown}
+                  total={{
+                    additions: changesTotals.insertions,
+                    deletions: changesTotals.deletions,
+                  }}
+                  formatCount={formatDiffCount}
+                />
+              ) : null}
+            </div>
+          </TooltipPopup>
         </Tooltip>
       ) : null}
 

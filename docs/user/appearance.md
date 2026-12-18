@@ -12,9 +12,13 @@ Customize T3 Code's theme, light/dark appearance, math rendering, motion, and cu
 
 To replace the desktop interface with your own build or try live edits, see [Custom frontends on desktop](./custom-frontends.md).
 
-## Composer context
+## Thread status bar
 
-Git-backed projects show branch and worktree controls below the composer before the first message. Turn on **Settings → Appearance → Composer context** (web and desktop) to keep those controls visible after the thread starts.
+On web and desktop, click the sliders at the end of the status bar or right-click the bar. Check an item to show it and choose **Short** or **Full** beside it to change how much detail it shows. You can hide **Linked issues** while keeping **Branch** and **Pull requests** visible. In **Short**, the tracker icon and issue key or the pull request icon and number stay visible.
+
+When a thread has several linked issues or pull requests, the visible item includes a **+ N more** count. Select it to open the list. Select an item in the list to open it. A single issue or pull request opens directly.
+
+For the full layout editor, open **Settings → Appearance → Status bar → Customize**. Drag items to the left or right, or move them to Hidden. Open an item’s menu to choose Short or Full. The preview uses sample data so you can see items that only appear during certain tasks. In Git projects, the branch and checkout controls are available there before and after your first message.
 
 ## Math
 

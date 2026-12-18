@@ -1,3 +1,4 @@
+import ThreadGitActionsControl, { GitActionsControl } from "./GitActionsControl";
 import { T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -1310,9 +1311,9 @@ export default function DiffPanel({
     }
   };
 
-  // Two pickers leave no room for these in a phone-width panel, where a split view cannot fit anyway.
+  // Keep room for the scope and repository pickers beside the Git controls.
   const narrowHeaderHidden =
-    repositorySections.length > 0 ? "@max-[30rem]/diff-header:hidden" : undefined;
+    repositorySections.length > 0 || isGitSelection ? "@max-[30rem]/diff-header:hidden" : undefined;
   const headerRow = (
     <>
       <div className="@container/diff-refs flex min-w-0 flex-1 items-center gap-3 [-webkit-app-region:no-drag]">
@@ -1740,7 +1741,7 @@ export default function DiffPanel({
       </div>
       <div
         className={cn(
-          "flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]",
+          "flex min-w-0 shrink-0 items-center gap-1 [-webkit-app-region:no-drag] @max-[30rem]/diff-header:overflow-x-auto [scrollbar-width:none]",
           headerCommitSha !== null && "gap-0",
         )}
       >
@@ -1753,6 +1754,24 @@ export default function DiffPanel({
               layout="inline"
             />
           </span>
+        ) : null}
+        {visible && isGitSelection && gitCwd && panelThreadRef && activeProject && isGitRepo ? (
+          gitRepository ? (
+            <GitActionsControl
+              target={{ key: gitRepository.repositoryPath, cwd: gitCwd, name: gitRepository.name }}
+              threadRef={panelThreadRef}
+              owner={threadRef ? { threadId: threadRef.threadId } : { projectId: activeProject.id }}
+              showChanges={false}
+            />
+          ) : (
+            <ThreadGitActionsControl
+              activeThreadRef={panelThreadRef}
+              {...(typeof composerDraftTarget === "string" ? { draftId: composerDraftTarget } : {})}
+              gitCwd={gitCwd}
+              name={activeProject.title}
+              showChanges={false}
+            />
+          )
         ) : null}
         {canRefreshGitDiff && (
           <SharedTooltipTrigger
@@ -1892,7 +1911,7 @@ export default function DiffPanel({
   );
 
   return (
-    <DiffPanelShell mode={mode} header={headerRow}>
+    <DiffPanelShell mode={mode} header={headerRow} hasGitActions={isGitSelection && isGitRepo}>
       {!activeThread ? (
         <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
           <T>Select a thread to inspect turn diffs.</T>

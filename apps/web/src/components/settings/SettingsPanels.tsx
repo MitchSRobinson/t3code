@@ -86,13 +86,7 @@ import {
 import { useTextGenerationTargets } from "../../textGenerators";
 import { ensureLocalApi, readLocalApi } from "../../localApi";
 import { isDefaultSidebarRowLayout, resolveSidebarRowLayout } from "../sidebar/sidebarRowLayout";
-import {
-  isDefaultThreadDetailsOrder,
-  isDefaultThreadDetailsVisibility,
-  resolveThreadDetailsOrder,
-  resolveThreadDetailsVisibility,
-  RESET_THREAD_DETAILS_ITEMS,
-} from "../chat/threadDetailsItems";
+import { isDefaultStatusBar, RESET_THREAD_DETAILS_ITEMS } from "../chat/threadDetailsItems";
 import { isMacPlatform } from "../../lib/utils";
 import {
   useEnvironmentProviders,
@@ -558,18 +552,11 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Snooze options`]
       : []),
     ...(settings.wordWrap !== DEFAULT_UNIFIED_SETTINGS.wordWrap ? [gt`Word wrap`] : []),
-    ...(settings.persistComposerContextStrip !==
-    DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip
-      ? [gt`Composer context`]
-      : []),
     ...getChangedTypographySettingLabels(settings, messages),
     ...(!isDefaultSidebarRowLayout(resolveSidebarRowLayout(settings.sidebarRowLayout))
       ? [gt`Sidebar thread rows`]
       : []),
-    ...(!isDefaultThreadDetailsVisibility(resolveThreadDetailsVisibility(settings)) ||
-    !isDefaultThreadDetailsOrder(resolveThreadDetailsOrder(settings))
-      ? [gt`Thread details`]
-      : []),
+    ...(!isDefaultStatusBar(settings) ? [gt`Status bar`] : []),
     ...(settings.diffFilesCollapsed !== DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed
       ? [gt`Default diff file state`]
       : []),
@@ -724,7 +711,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
-      persistComposerContextStrip: DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,

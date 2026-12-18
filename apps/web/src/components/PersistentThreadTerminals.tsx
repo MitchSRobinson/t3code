@@ -9,7 +9,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useMessages } from "gt-react";
-import { lazy, memo, Suspense, useEffect } from "react";
+import { lazy, memo, Suspense, useEffect, type ReactNode } from "react";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { preloadChunk, trackRequiredChunkLoad } from "../lib/chunkReloadGuard";
@@ -49,6 +49,7 @@ interface TerminalLaunchLocationWithEnv {
 }
 
 interface PersistentThreadTerminalDrawerProps {
+  projectActions: ReactNode;
   threadRef: { environmentId: EnvironmentId; threadId: ThreadId };
   threadId: ThreadId;
   active: boolean;
@@ -66,6 +67,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   threadRef,
   threadId,
   active,
+  projectActions,
   composerHeight,
   launchContext,
   splitShortcutLabel,
@@ -219,6 +221,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
       >
         <div className="min-h-0 overflow-clip">
           <ThreadTerminalDrawer
+            projectActions={projectActions}
             threadRef={threadRef}
             threadId={threadId}
             cwd={cwd}

@@ -1,3 +1,4 @@
+import { useShortStatusItem } from "./ShortStatusItem";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type EnvironmentId,
@@ -18,7 +19,10 @@ import {
   percentOf,
   summarizeHostStorage,
 } from "./ThreadDetailsMachineLoad.logic";
-import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { CpuIcon } from "lucide-react";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { UsageRow, type UsageTone } from "./ThreadDetailsUsage";
 
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
@@ -151,6 +155,7 @@ export function ThreadDetailsMachineLoad({
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
+  const short = useShortStatusItem();
   const hiddenThread = use(HiddenThreadContext);
   const documentVisible = useSyncExternalStore(
     subscribeDocumentVisibility,
@@ -184,72 +189,92 @@ export function ThreadDetailsMachineLoad({
     pressure === undefined
       ? null
       : toneOf(worstHostPressureLevel({ ...pressure, memory: "none", disk: "none" }));
+  const label = gt`Machine load`;
   return (
-    <ThreadDetailsSection
-      headingId="thread-details-machine-load-heading"
-      title={gt`Machine load`}
-      showHeading={false}
-      data-thread-details-compact-rows
-    >
-      <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
-        <UsageRow
-          label={gt({ context: "machine load row label" })`CPU`}
-          fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
-          tone={cpuTone}
-          muted
-          value={
-            snapshot.cpuUtilization === null
-              ? gt`Unavailable`
-              : `${percentOf(snapshot.cpuUtilization)}%`
-          }
-          tooltip={
-            <span className="text-foreground">
-              {cpuTone === null
-                ? gt`${plural(
-                    { count: snapshot.cpuCount },
-                    {
-                      one: part`${{ count: snapshot.cpuCount }} CPU`,
-                      other: part`${{ count: snapshot.cpuCount }} CPUs`,
-                    },
-                  )}`
-                : gt`Work waits for a free CPU or for the disk, so agents run slowly.`}
-            </span>
-          }
-        />
-        <UsageRow
-          label={gt({ context: "machine load row label" })`Memory`}
-          fill={
-            snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null
-          }
-          tone={toneOf(pressure?.memory)}
-          muted
-          value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
-          tooltip={
-            <span className="text-foreground">
-              {pressure?.memory === undefined || pressure.memory === "none"
-                ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
-                : gt`Agents keep waiting while the system frees up memory.`}
-            </span>
-          }
-        />
-        {storage !== null ? (
+    <Popover>
+      <SharedTooltipTrigger
+        label={label}
+        render={
+          <PopoverTrigger
+            render={<ThreadDetailsControl part={short ? "icon" : "row"} aria-label={label} />}
+          />
+        }
+      >
+        <CpuIcon aria-hidden />
+        {short
+          ? null
+          : snapshot.cpuUtilization === null
+            ? gt`Unavailable`
+            : `${percentOf(snapshot.cpuUtilization)}%`}
+      </SharedTooltipTrigger>
+      <PopoverPopup side="top" align="end" width="md" padding="compact" aria-label={label}>
+        <div className="grid grid-cols-[fit-content(28%)_minmax(2rem,1fr)_max-content] gap-x-2 gap-y-1 text-xs">
           <UsageRow
-            label={gt({ context: "machine load row label" })`Disk`}
-            fill={storage.primary.usedPercent}
-            tone={toneOf(pressure?.disk)}
+            detailed
+            label={gt({ context: "machine load row label" })`CPU`}
+            fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
+            tone={cpuTone}
             muted
-            value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
-            ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
+            value={
+              snapshot.cpuUtilization === null
+                ? gt`Unavailable`
+                : `${percentOf(snapshot.cpuUtilization)}%`
+            }
             tooltip={
-              <DiskTooltip
-                storage={storage}
-                diskPressure={pressure?.disk}
-                pressureFreeBytes={pressure?.diskFreeBytes}
-              />
+              <span className="text-foreground">
+                {cpuTone === null
+                  ? gt`${plural(
+                      { count: snapshot.cpuCount },
+                      {
+                        one: part`${{ count: snapshot.cpuCount }} CPU`,
+                        other: part`${{ count: snapshot.cpuCount }} CPUs`,
+                      },
+                    )}`
+                  : gt`Work waits for a free CPU or for the disk, so agents run slowly.`}
+              </span>
             }
           />
-        ) : null}
-      </div>
-    </ThreadDetailsSection>
+          <UsageRow
+            detailed
+            label={gt({ context: "machine load row label" })`Memory`}
+            fill={
+              snapshot.totalMemoryBytes > 0
+                ? percentOf(usedMemory / snapshot.totalMemoryBytes)
+                : null
+            }
+            compactPercent
+            tone={toneOf(pressure?.memory)}
+            muted
+            value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
+            tooltip={
+              <span className="text-foreground">
+                {pressure?.memory === undefined || pressure.memory === "none"
+                  ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
+                  : gt`Agents keep waiting while the system frees up memory.`}
+              </span>
+            }
+          />
+          {storage !== null ? (
+            <UsageRow
+              detailed
+              label={gt({ context: "machine load row label" })`Disk`}
+              fill={storage.primary.usedPercent}
+              compactPercent
+              tone={toneOf(pressure?.disk)}
+              muted
+              value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
+              ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
+              tooltip={
+                <DiskTooltip
+                  storage={storage}
+                  diskPressure={pressure?.disk}
+                  pressureFreeBytes={pressure?.diskFreeBytes}
+                />
+              }
+            />
+          ) : null}
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }

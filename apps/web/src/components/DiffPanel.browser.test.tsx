@@ -67,7 +67,8 @@ vi.mock("~/state/review", () => ({
     diffFileContents: {},
   },
 }));
-vi.mock("~/state/vcs", () => ({
+vi.mock("~/state/vcs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/state/vcs")>()),
   vcsEnvironment: {
     status: ({ input }: { input: { cwd: string } }) =>
       state.statusByCwd.get(input.cwd) ?? state.status,
@@ -84,6 +85,7 @@ vi.mock("~/state/entities", () => ({
   useThreadCheckpointSummaries: () => state.checkpoints,
   useQuietThreadVisibleTurnItems: () => [],
   useQuietThreadProjection: () => null,
+  useQuietThreadShell: () => state.thread,
 }));
 vi.mock("~/state/filesystem", () => ({
   useFilesystemReadAccess: () => ({ canReadFiles: true, isPending: false, error: null }),
@@ -210,7 +212,7 @@ function setup(failedBaseRef: string | null) {
       collapsedFileKeysByScopeKey: {},
       knownFileKeysByScopeKey: {},
     });
-    useRightPanelStore.setState({ byThreadKey: {}, threadPanelVisibilityByThreadKey: {} });
+    useRightPanelStore.setState({ byThreadKey: {} });
     useComposerDraftStore.setState({
       draftsByThreadKey: {},
       draftThreadsByThreadKey: {},
@@ -409,6 +411,7 @@ it.each([{ checkout: "the thread folder", repository: null }])(
       </RegistryContext.Provider>,
     );
     await expect.element(screen.getByText(path, { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Git action options" })).toBeVisible();
     const readsBeforeCommit = reads;
     // The commit leaves nothing uncommitted, and status says so.
     context.registry.set(status, dirty(0));

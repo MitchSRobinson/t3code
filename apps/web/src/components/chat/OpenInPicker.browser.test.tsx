@@ -168,6 +168,31 @@ async function setup() {
 }
 
 describe("host editor access", () => {
+  it("opens the preferred editor from its icon and lets the user change it separately", async () => {
+    await using fixture = await setup();
+    state.allowed.add(selected);
+    await fixture.renderPicker(["vscode"], true);
+    const open = fixture.byLabel("Open in VS Code");
+    expect(open.querySelector("svg")).not.toBeNull();
+    expect(open.textContent).toBe("");
+    await fixture.click(open);
+    expect(state.run).toHaveBeenCalledWith({
+      environmentId: selected,
+      input: { cwd: "/work/project", editor: "vscode", position: {} },
+    });
+    await fixture.renderPicker(["vscode", "cursor"], true);
+    await fixture.click(fixture.byLabel("Choose editor"));
+    const cursor = fixture.menuItems().find((item) => item.textContent?.includes("Cursor"));
+    expect(cursor).toBeDefined();
+    await fixture.click(cursor!);
+    expect(state.setPreferred).toHaveBeenLastCalledWith("cursor");
+    expect(state.run).toHaveBeenCalledOnce();
+    await fixture.click(fixture.byLabel("Open in Cursor"));
+    expect(state.run).toHaveBeenLastCalledWith(
+      expect.objectContaining({ input: expect.objectContaining({ editor: "cursor" }) }),
+    );
+  });
+
   it("uses the selected grant for both the button and a retained shortcut", async () => {
     await using fixture = await setup();
     const { renderPicker, byLabel, primaryButton, click, pressOpenFavorite } = fixture;

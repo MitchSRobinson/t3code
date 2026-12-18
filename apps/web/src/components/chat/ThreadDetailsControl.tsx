@@ -1,7 +1,8 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { T, Var } from "gt-react";
-import type { ComponentProps } from "react";
+import { useGT } from "gt-react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
@@ -17,7 +18,7 @@ import {
   THREAD_DETAILS_PANEL_SELECT_LABEL_CLASS,
   THREAD_DETAILS_PANEL_SELECT_ICON_CLASS,
 } from "./threadDetailsPanelStyles";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 
 const parts = {
   row: THREAD_DETAILS_PANEL_ROW_CLASS,
@@ -86,6 +87,11 @@ export function ThreadDetailsControl({
             tone === "destructive" &&
             "bg-destructive/10 hover:!bg-destructive/16 data-pressed:!bg-destructive/16 dark:hover:!bg-destructive/16 dark:data-pressed:!bg-destructive/16",
           className,
+          "in-data-thread-status-bar:h-6 in-data-thread-status-bar:min-h-0 in-data-thread-status-bar:w-auto in-data-thread-status-bar:max-w-64 in-data-thread-status-bar:items-center in-data-thread-status-bar:rounded in-data-thread-status-bar:py-0 in-data-thread-status-bar:text-2xs in-data-thread-status-bar:font-normal in-data-thread-status-bar:[&_svg]:size-3.5 in-data-thread-status-bar:pointer-coarse:after:min-h-0 in-data-thread-status-bar:pointer-coarse:after:min-w-0",
+          part === "secondary" &&
+            "in-data-thread-status-bar:w-5 in-data-thread-status-bar:pointer-coarse:w-6",
+          part === "icon" && "in-data-thread-status-bar:w-6",
+          part === "checks" && "in-data-thread-status-bar:ms-0",
         ),
       },
       props,
@@ -122,33 +128,42 @@ export function ThreadDetailsControl({
   return control;
 }
 
-export function ThreadDetailsMoreButton({
-  expanded,
+export function ThreadDetailsLinksTrigger({
   remaining,
-  onToggle,
-}: {
-  expanded: boolean;
-  remaining: number;
-  onToggle: () => void;
-}) {
-  const Icon = expanded ? ChevronUpIcon : ChevronDownIcon;
+  children,
+  ...props
+}: ComponentProps<typeof PopoverTrigger> & { remaining: number }) {
+  const gt = useGT();
+  const more = gt`+ ${{ count: remaining }} more`;
   return (
-    <ThreadDetailsControl
-      variant="ghost"
-      size="sm"
-      aria-expanded={expanded}
-      onClick={onToggle}
-      tone="muted"
-      className="w-full active:scale-100"
-    >
-      <Icon aria-hidden className="size-4 shrink-0" />
-      {expanded ? (
-        <T>Show less</T>
-      ) : (
-        <T>
-          Show <Var>{remaining}</Var> more
-        </T>
-      )}
-    </ThreadDetailsControl>
+    <PopoverTrigger {...props} aria-description={more}>
+      {children}
+      <span className="shrink-0 text-muted-foreground">{more}</span>
+    </PopoverTrigger>
+  );
+}
+
+export function ThreadDetailsLinks({
+  title,
+  children,
+  renderList,
+}: {
+  title: string;
+  children: ReactNode;
+  renderList: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      {children}
+      <PopoverPopup side="top" align="start" width="lg" padding="none">
+        <div className="max-h-[min(24rem,var(--available-height))] overflow-y-auto p-1">
+          <div className="px-2 py-2">
+            <PopoverTitle>{title}</PopoverTitle>
+          </div>
+          {renderList(() => setOpen(false))}
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }

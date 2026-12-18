@@ -15,7 +15,14 @@ import {
 import { isLoopbackHost } from "@t3tools/shared/preview";
 import { useMessages, T, useGT, Var } from "gt-react";
 
-import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import {
+  ServerIcon,
+  CableIcon,
+  GlobeIcon,
+  SquareIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+} from "lucide-react";
 import { type MouseEvent, useState } from "react";
 
 import {
@@ -179,9 +186,11 @@ function ThreadServersList(props: ThreadServersPanelProps) {
   return (
     <ThreadDetailsSection
       headingId="thread-details-servers-heading"
+      shortIcon={ServerIcon}
+      summary={servers.length}
       title={gt({ context: "thread details section: running dev servers" })`Servers`}
     >
-      <ul className="m-0 list-none p-0">
+      <ul className="m-0 flex list-none items-center p-0">
         {servers.slice(0, visibleCount).map((server, index) => {
           const key = serverKey(server);
           const stoppable = canStop && supportsStop && server.pid !== null;
@@ -212,12 +221,12 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                   {/* The end padding keeps text clear of the stop button. */}
                   <span
                     className={cn(
-                      "flex min-w-0 flex-1 flex-col gap-0.5",
+                      "flex min-w-0 flex-1 items-center gap-1.5",
                       actionCount === 1 && "pe-6",
                       actionCount === 2 && "pe-12",
                     )}
                   >
-                    <span className="truncate text-sm font-medium leading-4 text-foreground/85">
+                    <span className="shrink-0 text-2xs font-medium leading-4 text-foreground/85">
                       localhost:{server.port}
                     </span>
                     <span className="truncate text-2xs font-normal leading-4 text-muted-foreground">
@@ -238,7 +247,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                     </span>
                   </span>
                 </TooltipTrigger>
-                <TooltipPopup side="left">
+                <TooltipPopup side="top">
                   <T>
                     Open in the browser panel. <Var>{externalClickLabel}</Var> for your browser.
                   </T>
@@ -280,7 +289,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                           <T>Forward to this machine, for any app here</T>
                         )
                       }
-                      side="left"
+                      side="top"
                     >
                       {forwardingPort === server.port ? (
                         <Spinner aria-hidden size="xs" />
@@ -310,7 +319,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                           <T>Stop server</T>
                         </>
                       }
-                      side="left"
+                      side="top"
                     >
                       {stoppingKey === key ? (
                         <Spinner aria-hidden size="xs" />
